@@ -207,5 +207,5 @@
   }
 
   aplicar();
-  window.LISTAS = { abrir: indice, selector, leerTexto };
+  window.LISTAS = { todas: () => listas.filter(lista_ok).map(l => ({ id: l.id, n: l.n, palabras: utiles(l) })), abrir: indice, selector, leerTexto };
 })();

@@ -16,6 +16,8 @@ Cinco juegos de Halloween en inglés para primaria, pensados para jugar en el or
 
 **📚 Mis listas** es un editor de vocabulario propio (inglés, español, dibujo y plural). Las listas se usan en Haunted House, Flashlight y Spooky Memory, solas o mezcladas con el vocabulario original. Se guardan en el navegador y se pasan a otro ordenador con «Guardar copia» y «Abrir copia».
 
+**🖨️ Fichas** genera material en A4 para imprimir o guardar en PDF, de cada edición o lista y en tres niveles: tarjetas, unir, escribir, sopa de letras, bingo, examen con soluciones, rúbricas, unidad didáctica de seis sesiones y guía para docentes.
+
 Los ajustes del menú permiten elegir los sustos (ninguno, suaves o fuertes), la voz (británica o americana), el tamaño de letra y los equipos. La música y los efectos se generan en el navegador, y la voz en inglés es la del sistema.
 
 Fuentes: Creepster, Fredoka, Griffy y Andika (SIL OFL 1.1), de Google Fonts.

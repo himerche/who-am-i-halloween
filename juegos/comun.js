@@ -412,6 +412,8 @@
           <span class="tags">${j.tags.map(t => `<span>${t}</span>`).join("")}</span></button>`).join("")}
         <button class="tarjeta" data-listas style="--c:var(--oro)"><span class="ico">📚</span><h2>Mis listas</h2>
           <p>Crea listas con tu propio vocabulario y juega con las palabras que estéis dando en clase.</p><span class="tags"><span>✏️ Editor</span><span>📋 Pegar desde Excel</span></span></button>
+        <button class="tarjeta" data-fichas style="--c:var(--calabaza)"><span class="ico">🖨️</span><h2>Fichas</h2>
+          <p>Tarjetas, sopas de letras, bingo, exámenes con soluciones y rúbricas a juego con cada edición.</p><span class="tags"><span>📄 A4 y PDF</span><span>⭐ a ⭐⭐⭐</span></span></button>
         <a class="tarjeta otra" href="./" style="text-decoration:none;color:inherit"><span class="ico">🎭</span><h2>Who Am I?</h2>
           <p>El juego de cartas de adivinar personajes y criaturas.</p><span class="tags"><span>👥 Equipos</span><span>📱 Móvil</span></span></a>
       </div>
@@ -434,6 +436,7 @@
       </div>`;
     pintarEquipos();
     escena().onclick = e => {
+      if (e.target.closest("[data-fichas]")) { contar("fichas"); FICHAS.abrir(); return; }
       if (e.target.closest("[data-listas]")) { contar("mis listas"); LISTAS.abrir(); return; }
       const te = e.target.closest("[data-tema]");
       if (te) { ponerTema(te.dataset.tema); guardarCfg(); contar("edición: " + (tema ? tema.es : "Halloween")); SFX.magia(); aplicarCfg(); menu(); return; }

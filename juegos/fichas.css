@@ -1,0 +1,50 @@
+/* Spooky Games · fichas para imprimir en A4. Medidas en mm y pt: se ven igual en pantalla y en papel. */
+.hojas { display: grid; justify-content: center; gap: 1.5rem; margin-top: 1.5rem; overflow-x: auto; }
+.hoja { width: 210mm; height: 297mm; padding: 13mm 14mm; background: #fff; color: #111; font: 12pt/1.35 "Andika", "Segoe UI", sans-serif; overflow: hidden; position: relative; break-after: page; }
+.hoja * { box-sizing: border-box; }
+.hoja header { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; border-bottom: 1.2mm solid #111; padding-bottom: 2.5mm; margin-bottom: 4mm; }
+.hoja h1 { font: 600 24pt/1.1 "Fredoka", "Andika", sans-serif; margin: 0; }
+.hoja header p { margin: 1mm 0 0; font-size: 11pt; color: #444; }
+.hoja .hi { font-size: 12pt; text-align: right; white-space: nowrap; } .hoja .hi small { display: block; font-size: 13pt; letter-spacing: 1pt; }
+.hoja h2 { font: 600 15pt/1.2 "Fredoka", "Andika", sans-serif; margin: 5mm 0 1mm; } .hoja h2 small { float: right; border: .4mm solid #111; border-radius: 2mm; padding: 0 2mm 0 9mm; font-size: 12pt; }
+.hoja .ins { margin: 0 0 2.5mm; font-size: 10.5pt; color: #444; }
+.hoja em { font-style: normal; font-weight: 700; min-width: 6mm; }
+.hoja .fe { font-size: 30pt; line-height: 1.15; } .hoja .ft { font-size: 13pt; font-weight: 700; font-style: italic; display: inline-block; max-width: 34mm; line-height: 1.1; overflow-wrap: anywhere; }
+.hoja .hu { display: inline-block; border-bottom: .4mm solid #111; min-width: 16mm; height: 5mm; text-decoration: none; } .hoja .hu.m { min-width: 38mm; }
+.hoja .raya { font-weight: 700; }
+.datos { display: flex; align-items: flex-end; gap: 2mm; font-size: 11pt; margin-bottom: 5mm; } .datos i { flex: 1; border-bottom: .4mm solid #111; } .datos i.c { flex: 0 0 24mm; }
+
+.tarj { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 88mm); }
+.tarj > div { border: .3mm dashed #888; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3mm; text-align: center; padding: 3mm; }
+.tarj .fe { font-size: 105pt; } .tarj .ft { font-size: 26pt; max-width: 80mm; } .tarj b { font-size: 25pt; line-height: 1.1; }
+.unir { display: grid; grid-template-columns: 1fr 1fr; column-gap: 55mm; } .unir > div { height: 26mm; display: flex; align-items: center; gap: 6mm; }
+.unir > div:nth-child(odd) { justify-content: space-between; } .unir .fe { font-size: 44pt; } .unir b { font-size: 18pt; } .unir s { width: 3.5mm; height: 3.5mm; border-radius: 50%; background: #111; flex: none; }
+.escribe > div { display: flex; align-items: center; gap: 6mm; height: 21mm; } .escribe .fe, .escribe .ft { width: 34mm; text-align: center; } .escribe .fe { font-size: 36pt; }
+.pal { display: flex; align-items: flex-end; gap: 1.6mm; font-size: 20pt; line-height: 1; } .pal .l { min-width: 0; width: 6.2mm; height: 9mm; text-align: center; border-bottom: .4mm solid #111; } .pal .hu.esp { border: 0; min-width: 0; width: 3mm; }
+.sopa { display: grid; grid-template-columns: repeat(var(--n), 1fr); width: 150mm; height: 150mm; margin: 0 auto 5mm; border: .8mm solid #111; border-radius: 3mm; } .sopa span { display: grid; place-items: center; font-size: calc(200pt / var(--n)); font-weight: 700; }
+.busca { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2mm; } .busca span { text-align: center; } .busca > span { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; } .busca .fe { font-size: 26pt; } .busca b { font-size: 12pt; line-height: 1.1; } .busca .hu.m { min-width: 30mm; }
+.bingos { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8mm; height: 268mm; } .bingo { border: .8mm solid #111; border-radius: 5mm; padding: 3mm; display: flex; flex-direction: column; }
+.bingo h2 { margin: 0 0 2mm; text-align: center; font-size: 20pt; } .bingo > div { flex: 1; display: grid; grid-template-columns: repeat(var(--l), minmax(0, 1fr)); grid-auto-rows: 1fr; border: .3mm solid #111; } .bingo span span, .bingo > div > span { display: grid; place-items: center; text-align: center; } .bingo > div > span { border: .3mm solid #111; } .bingo .fe { font-size: 40pt; } .bingo .ft { font-size: 12pt; max-width: 100%; }
+.cantar { display: grid; grid-template-columns: repeat(4, 1fr); } .cantar > span { border: .3mm dashed #888; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 42mm; text-align: center; } .cantar b { font-size: 14pt; } .cantar small { font-size: 10pt; color: #555; }
+.oir { display: grid; grid-template-columns: repeat(5, 1fr); } .oir > div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1mm; } .oir i { width: 10mm; height: 10mm; border: .5mm solid #111; border-radius: 2mm; } .oir .fe { font-size: 38pt; }
+.circ > div, .lee > div { display: flex; align-items: center; gap: 4mm; min-height: 12.5mm; } .circ .fe { width: 18mm; font-size: 26pt; } .circ span { display: flex; gap: 10mm; font-size: 14pt; } .circ .fe { display: block; }
+.mira { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 6mm; } .mira > div { display: flex; align-items: flex-end; gap: 3mm; min-height: 15mm; }
+.lee > div { min-height: 11mm; justify-content: flex-start; } .lee > div > span:nth-of-type(1) { flex: 1; } .ops { display: flex; gap: 6mm; font-size: 12pt; } .ops b { white-space: nowrap; } .lee .hu.m { flex: none; }
+.caja { border: .4mm solid #111; border-radius: 3mm; padding: 2mm 4mm; text-align: center; font-weight: 700; margin: 0 0 2mm; }
+.cuenta > div { display: flex; align-items: center; gap: 4mm; min-height: 14mm; } .cuenta .mu { flex: 1; font-size: 19pt; line-height: 1.2; } .cuenta .hu.m { min-width: 30mm; }
+.dibuja { display: grid; grid-template-columns: 75mm 1fr; gap: 6mm; } .dibuja > div { height: 65mm; border: .5mm solid #111; border-radius: 4mm; } .dibuja p { font-size: 14pt; align-self: center; }
+.rayas i { display: block; height: 11mm; border-bottom: .3mm solid #888; } .total { text-align: right; font-size: 16pt; font-weight: 700; margin: 8mm 0 0; }
+.hoja table { border-collapse: collapse; width: 100%; } .hoja th, .hoja td { border: .3mm solid #555; padding: 1.8mm 2mm; text-align: left; vertical-align: top; font-size: 10pt; } .hoja tr:first-child th { background: #e9e9e9; } .rub th:first-child { width: 28mm; } .reg td { height: 8.2mm; } .reg th:first-child { width: 60mm; } .reg th:last-child { width: 55mm; }
+.puedo > div { display: grid; grid-template-columns: 1fr 16mm 16mm 16mm; align-items: center; height: 17mm; font-size: 14pt; border-bottom: .3mm dashed #999; } .puedo b { font-size: 24pt; font-weight: 400; text-align: center; filter: grayscale(1) contrast(.8); }
+.sol p { margin: 1mm 0; }
+
+@page { size: A4; margin: 0; }
+@media print {
+  .decor, .barra, .no-imp, .aviso { display: none !important; }
+  html, body, .tema body { background: #fff !important; }
+  .app, main.escena { display: block !important; padding: 0 !important; min-height: 0 !important; }
+  .hojas { display: block; margin: 0; overflow: visible; }
+  .hoja { height: 296.5mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.hoja ul { margin: 1mm 0; padding-left: 6mm; } .hoja > p { margin: 1mm 0; } .ses th:first-child { width: 30mm; } .ses td, .ses th { font-size: 11pt; padding: 3mm 2.5mm; }

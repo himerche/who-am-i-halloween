@@ -532,6 +532,6 @@
       gen: n => tomar(PASADO, n).map(([, b, p]) => [{ html: `<span class="ct">${b}</span>`, decir: b }, { html: `<span class="ct pas">${p}</span>`, decir: p }]) },
   };
 
-  window.BANCO = { VOCAB, COLORES, CATEGORIAS, vocab, buscar, numEn, plural, art, cap, esc, pregunta, reto, movimiento, usar, ponerTema, fuente, hasta, otras, pluralDe, contables, propias: () => propias, PAREJAS, DIAS, MESES,
+  window.BANCO = { VOCAB, COLORES, CATEGORIAS, vocab, buscar, numEn, plural, art, cap, esc, pregunta, reto, movimiento, usar, ponerTema, fuente, hasta, otras, pluralDe, contables, propias: () => propias, PAREJAS, ACERTIJOS, DIAS, MESES,
     azar, elegir, barajar, tomar, G };
 })();
