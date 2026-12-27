@@ -13,18 +13,19 @@
     enJuego: () => !!st, cerrar() { st = null; },
     abrir() {
       J.preparar(juego, {
+        vocab: true,
         reglas: [
           "Por turnos, cada equipo levanta <b>dos cartas</b>. La app dice cada palabra en inglés: ¡repetidla en voz alta!",
           "Si son pareja, el equipo se las queda (+1 punto) y <b>vuelve a jugar</b>. Si no, se dan la vuelta y pasa el turno.",
-          "💀 <b>Cartas susto</b>: si levantas una... ¡BOO! y pierdes el turno.",
+          J.tema() ? "🎁 <b>Cartas sorpresa</b>: si levantas una, pierdes el turno." : "💀 <b>Cartas susto</b>: si levantas una... ¡BOO! y pierdes el turno.",
           "Comodines (una vez por equipo): 🔦 linterna, ver todas las cartas 2 segundos · 🍀 trébol, si fallas sigues jugando.",
           "Gana el equipo con más parejas.",
         ],
         opciones: [
-          { id: "tipo", t: "🃏 Tipo de parejas", def: "imagen", valores: Object.entries(P).map(([k, p]) => [k, `${p.t} ${"⭐".repeat(p.lv)}`]).concat([["mix", "🎲 Mezcla"]]) },
+          { id: "tipo", t: "🃏 Tipo de parejas", def: "imagen", valores: Object.entries(P).map(([k, p]) => [k, `${k === "dibujos" && J.tema() ? J.tema().e + " Dibujo = dibujo" : p.t} ${"⭐".repeat(p.lv)}`]).concat([["mix", "🎲 Mezcla"]]) },
           { id: "nivel", t: "⭐ Vocabulario (dibujo ↔ palabra, números y mezcla)", def: 1, valores: [[1, "⭐ Básico"], [2, "⭐⭐ Ampliado"], [3, "⭐⭐⭐ Todo"]] },
           { id: "parejas", t: "🔢 Número de parejas", def: 8, valores: [[6, "6 parejas"], [8, "8"], [10, "10"], [12, "12"]] },
-          { id: "sustos", t: "💀 Cartas susto", def: 1, valores: [[0, "Ninguna"], [1, "1"], [2, "2"]] },
+          { id: "sustos", t: J.tema() ? "🎁 Cartas sorpresa" : "💀 Cartas susto", def: 1, valores: [[0, "Ninguna"], [1, "1"], [2, "2"]] },
         ],
         alJugar: empezar,
       });
@@ -48,7 +49,7 @@
     const pares = generar(o);
     const cartas = [];
     pares.forEach((p, i) => p.forEach(c => cartas.push({ ...c, par: i })));
-    for (let k = 0; k < o.sustos; k++) cartas.push({ susto: true, html: `<span class="ce">${elegir(["💀", "👻", "🧟", "👹"])}</span><span class="cw">BOO!</span>`, decir: "Boo!" });
+    for (let k = 0; k < o.sustos; k++) cartas.push({ susto: true, html: `<span class="ce">${elegir(J.tema()?.cara || ["💀", "👻", "🧟", "👹"])}</span><span class="cw">${J.tema() ? "OOPS!" : "BOO!"}</span>`, decir: J.tema() ? "Oops!" : "Boo!" });
     st = { o, cartas: barajar(cartas), eqs: J.equipos(["linterna", "otra"]), turno: 0, abiertas: [], bloqueo: false, hechas: 0, pares: pares.length, trebol: false };
     st.cartas.forEach((c, i) => { c.i = i; c.estado = "oculta"; });
     J.Musica.poner("misterio");
@@ -77,7 +78,7 @@
       .carta-m.fuera { visibility: hidden; }
     </style><div id="marcador"></div><p class="turno-de" id="turnoDe" style="flex:none"></p><div class="mem" id="mem">
       ${st.cartas.map(c => `<button class="carta-m${c.susto ? " trampa" : ""}" data-i="${c.i}" aria-label="Carta ${c.i + 1}"><div class="gira">
-        <div class="cara dorso">🎃</div><div class="cara frente">${c.html}</div></div></button>`).join("")}</div>`;
+        <div class="cara dorso">${J.tema()?.e || "🎃"}</div><div class="cara frente">${c.html}</div></div></button>`).join("")}</div>`;
     $("#mem").onclick = e => { const b = e.target.closest(".carta-m"); if (b) voltear(st.cartas[+b.dataset.i]); };
     pintarTurno();
   }
@@ -106,12 +107,12 @@
     c.estado = "vista"; btn(c).classList.add("vista"); SFX.clic();
     if (c.susto) {
       st.bloqueo = true;
-      await esperar(400); await J.susto(); if (J.cfg.sustos === "no") { SFX.fantasma(); J.decir("Boo!", { pitch: .4 }); await esperar(900); }
+      await esperar(400); await J.susto(); if (J.cfg.sustos === "no") { J.tema() ? (SFX.mal(), J.decir("Oops!")) : (SFX.fantasma(), J.decir("Boo!", { pitch: .4 })); await esperar(900); }
       if (!st) return;
       btn(c).classList.add("fuera"); c.estado = "fuera";
       for (const a of st.abiertas) { a.estado = "oculta"; btn(a).classList.remove("vista"); }
       st.abiertas = []; st.trebol = false;
-      J.aviso("💀 ¡Carta susto! Pierdes el turno", 1800);
+      J.aviso(J.tema() ? "🎁 ¡Carta sorpresa! Pierdes el turno" : "💀 ¡Carta susto! Pierdes el turno", 1800);
       await esperar(700); return pasar();
     }
     J.decir(c.decir, { rate: .85 });

@@ -1,6 +1,6 @@
 // Spooky Games · Flashlight: una linterna recorre la habitación a oscuras. ¿Qué hay escondido? El primer equipo que lo sepa, ¡pulsa!
 (function () {
-  const { esc, azar, elegir, tomar, numEn, plural } = BANCO;
+  const { esc, azar, elegir, tomar, numEn } = BANCO;
   const { $, $$, esperar, SFX } = J;
   const COLOR = "#ffd25e";
   const CONTABLES = ["pumpkin", "ghost", "bat", "spider", "skull", "candle", "cat", "owl", "lollipop", "bone", "frog", "witch", "vampire", "zombie", "key", "star", "apple"];
@@ -13,7 +13,14 @@
     enJuego: () => !!st, cerrar() { parar(); st = null; },
     abrir() {
       J.preparar(juego, {
-        reglas: [
+        vocab: true,
+        reglas: J.tema() ? [
+          "Hay algo escondido en la oscuridad. La linterna 🔦 se mueve sola y cada vez ilumina más.",
+          "El equipo que lo sepa <b>pulsa su número</b> en el teclado (1, 2, 3…) o toca su nombre, y lo dice <b>en inglés</b>.",
+          "Puntos: empieza valiendo <b>5</b> y baja hasta 1 con el tiempo. Si fallan, ese equipo queda fuera de la ronda.",
+          "En «¿Cuántos hay?» hay que contar: <i>«There are three…!»</i>. En «¿Qué ves?» hay que describir la escena: <i>«I can see…»</i>",
+          "Ayudas para toda la clase: 🔤 primera letra (−1 punto) y 🔦 más luz.",
+        ] : [
           "Hay algo escondido en la oscuridad. La linterna 🔦 se mueve sola y cada vez ilumina más.",
           "El equipo que lo sepa <b>pulsa su número</b> en el teclado (1, 2, 3…) o toca su nombre, y lo dice <b>en inglés</b>: <i>«It's a bat!»</i>",
           "Puntos: empieza valiendo <b>5</b> y baja hasta 1 con el tiempo. Si fallan, ese equipo queda fuera de la ronda.",
@@ -78,26 +85,29 @@
   function nuevaRonda() {
     const lv = Math.max(...st.o.niveles), lvs = st.o.niveles;
     let modo = st.o.modo;
+    const src = BANCO.fuente(), mia = !!src, cont = mia ? BANCO.contables(BANCO.hasta(src, lv)) : CONTABLES.map(BANCO.buscar);
     if (modo === "mix") modo = elegir(lvs.includes(1) && lvs.length === 1 ? ["objeto", "objeto", "contar"] : ["objeto", "objeto", "contar", "escena"]);
+    if (cont.length < 3) modo = "objeto"; // la lista del profe no tiene bastantes palabras para contar
     const pos = () => ({ x: .1 + Math.random() * .8, y: .15 + Math.random() * .65 });
     const r = { modo, obs: [], x: .5, y: .5, tx: .5, ty: .5, t0: performance.now(), fuera: new Set(), pista: false, extra: 0, cara: null, asustado: false };
     if (modo === "objeto") {
-      const v = elegir(BANCO.vocab(elegir(lvs)));
+      const v = elegir(mia ? BANCO.hasta(src, elegir(lvs)) : BANCO.vocab(elegir(lvs)));
       r.v = v; r.obs.push({ e: v.e, ...pos(), t: 9 });
-      r.preg = "What is it? ¿Qué es?"; r.decir = "What is it?"; r.sol = `It's ${BANCO.art(v.en)}!`;
-      r.ayuda = BANCO.barajar(tomar(BANCO.vocab(2).filter(x => x.cat === v.cat && x.en !== v.en), 2).map(x => x.en).concat(v.en));
+      const cosa = !mia || v.pl; // sin plural puede ser un verbo, un adjetivo o algo que no se cuenta
+      r.preg = cosa ? "What is it? ¿Qué es?" : "Which word is it? ¿Qué palabra es?"; r.decir = cosa ? "What is it?" : "Which word is it?"; r.sol = cosa ? `It's ${BANCO.art(v.en)}!` : `${BANCO.cap(v.en)}!`;
+      r.ayuda = BANCO.barajar((mia ? BANCO.otras(v, 2) : tomar(BANCO.vocab(2).filter(x => x.cat === v.cat && x.en !== v.en), 2)).map(x => x.en).concat(v.en));
       r.letra = v.en;
     } else {
-      const tipos = tomar(CONTABLES, modo === "contar" ? 1 + (lv > 1 ? 1 : 0) : 2 + (lv > 2 ? 1 : 0)).map(BANCO.buscar);
+      const tipos = tomar(cont, modo === "contar" ? 1 + (lv > 1 ? 1 : 0) : 2 + (lv > 2 ? 1 : 0));
       const sitios = [];
       const libre = () => { for (let k = 0; k < 60; k++) { const p = pos(); if (sitios.every(s => Math.hypot(s.x - p.x, (s.y - p.y) * .6) > .13)) { sitios.push(p); return p; } } const p = pos(); sitios.push(p); return p; };
       r.cuentas = tipos.map(v => ({ v, n: 1 + azar(modo === "contar" ? (lv === 1 ? 5 : 7) : 3) }));
       r.cuentas.forEach(c => { for (let k = 0; k < c.n; k++) r.obs.push({ e: c.v.e, ...libre(), t: 4.6 }); });
-      const lista = r.cuentas.map(c => `${c.n === 1 ? BANCO.art(c.v.en) : numEn(c.n) + " " + plural(c.v.en)}`);
+      const lista = r.cuentas.map(c => `${c.n === 1 ? BANCO.art(c.v.en) : numEn(c.n) + " " + BANCO.pluralDe(c.v)}`);
       if (modo === "contar") {
         const c = r.cuentas[0];
-        r.preg = `How many ${plural(c.v.en)} can you see?`; r.decir = r.preg;
-        r.sol = c.n === 1 ? `There is one ${c.v.en}!` : `There are ${numEn(c.n)} ${plural(c.v.en)}!`;
+        r.preg = `How many ${BANCO.pluralDe(c.v)} can you see?`; r.decir = r.preg;
+        r.sol = c.n === 1 ? `There is one ${c.v.en}!` : `There are ${numEn(c.n)} ${BANCO.pluralDe(c.v)}!`;
         r.ayuda = tomar([1, 2, 3, 4, 5, 6, 7, 8].filter(n => n !== c.n), 2).concat(c.n).sort((a, b) => a - b).map(numEn);
         r.letra = numEn(c.n);
       } else {
@@ -122,7 +132,7 @@
     const esce = $("#esce"); esce.classList.remove("ver");
     $("#sobre").innerHTML = "";
     $("#obs").innerHTML = r.obs.map(o => `<span class="ob" style="left:${o.x * 100}%;top:${o.y * 100}%;font-size:${o.t}rem">${o.e}</span>`).join("")
-      + (r.cara ? `<span class="ob cara" style="left:${r.cara.x * 100}%;top:${r.cara.y * 100}%;font-size:5rem">${elegir(["👻", "💀", "🧟", "👹"])}</span>` : "");
+      + (r.cara ? `<span class="ob cara" style="left:${r.cara.x * 100}%;top:${r.cara.y * 100}%;font-size:5rem">${elegir(J.tema()?.cara || ["👻", "💀", "🧟", "👹"])}</span>` : "");
     $("#pregunta").textContent = r.preg;
     $("#ronda").textContent = `Round ${st.ronda} / ${st.o.rondas}`;
     $("#ayudaPal").innerHTML = st.o.palabras === "si" || r.modo === "escena" ? r.ayuda.map(a => `<span>${esc(a)}</span>`).join("") : "";

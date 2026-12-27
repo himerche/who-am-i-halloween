@@ -4,14 +4,36 @@
   const { $, $$, esperar, SFX } = J;
   const COLOR = "#c58cff";
   const POR_FILA = 8;
-  const PLANTAS = [
+  const PLANTAS_H = [
     { n: "garden", t: "Garden", e: "🌳", c: "#12301c" }, { n: "living room", t: "Living room", e: "🛋️", c: "#2a1a38" },
     { n: "kitchen", t: "Kitchen", e: "🍳", c: "#38251a" }, { n: "bedroom", t: "Bedroom", e: "🛏️", c: "#1a2444" },
     { n: "attic", t: "Attic", e: "🕸️", c: "#2c2c30" }];
-  const ESPECIALES = {
+  const ESPECIALES_H = {
     susto: { e: "👻", t: "¡Susto! −3", malo: true }, hechizo: { e: "🧙‍♀️", t: "Hechizo −2", malo: true }, telarana: { e: "🕸️", t: "Telaraña: pierdes turno", malo: true },
     pasadizo: { e: "🚪", t: "Pasadizo +3" }, murcielago: { e: "🦇", t: "Murciélago +2" }, caramelo: { e: "🍬", t: "Caramelo: comodín" },
     reto: { e: "💃", t: "Reto de movimiento +2" }, bola: { e: "🔮", t: "Bola mágica: otro equipo −2" }};
+  // En las demás ediciones cambian los lugares y las casillas, no las reglas
+  const EFECTO = { susto: "−3", hechizo: "−2", telarana: "pierdes turno", pasadizo: "+3", murcielago: "+2", caramelo: "comodín", reto: "+2", bola: "otro equipo −2" };
+  const plantas = () => { const t = J.tema(); return t ? t.casa.p.map(([n, t_, e, c]) => ({ n, t: t_, e, c })) : PLANTAS_H; };
+  function especiales() {
+    const t = J.tema(); if (!t) return ESPECIALES_H;
+    return Object.fromEntries(Object.entries(ESPECIALES_H).map(([k, x]) => { const y = t.esp[k]; return [k, y ? { ...x, e: y[0], t: `${y[1]}: ${EFECTO[k]}` } : x]; }));
+  }
+  const reglas = () => {
+    const x = especiales();
+    return [
+      "En su turno, cada equipo <b>elige la dificultad</b>: ⭐ fácil, ⭐⭐ media o ⭐⭐⭐ difícil. Así juegan juntos los peques y los mayores.",
+      "Si acierta, <b>tira el dado</b> 🎲 y avanza. Las preguntas difíciles dan casillas extra (+1 / +2).",
+      "Casillas especiales: " + Object.values(x).map(y => `${y.e} ${y.t}`).join(" · ") + ".",
+      "Comodines de cada equipo (una vez): 🧪 50:50 · 🧹 cambiar pregunta · 🍀 otro intento · 🛡️ escudo contra trampas.",
+      `Gana quien llegue primero a la meta ${J.tema().casa.meta}. Si se acaba el tiempo, gana el equipo que haya avanzado más.`];
+  };
+  const meta = () => J.tema()?.casa.meta || "🍬";
+  // Aviso y voz de una casilla: los de la edición o, en Halloween, los de siempre
+  function anuncia(k, aviso, voz, es, en) {
+    const y = J.tema()?.esp[k];
+    J.aviso(y ? `${y[0]} ${y[2]}! · ${es}` : aviso); J.decir(y ? `${y[2]}! ${en}` : voz);
+  }
   const NIVELES = [[1, "⭐", "Easy", "1.º–2.º", 0], [2, "⭐⭐", "Medium", "3.º–4.º", 1], [3, "⭐⭐⭐", "Hard", "5.º–6.º", 2]];
 
   let st = null;
@@ -22,7 +44,8 @@
     enJuego: () => !!st, cerrar() { st = null; },
     abrir() {
       J.preparar(juego, {
-        reglas: [
+        vocab: true,
+        reglas: J.tema() ? reglas() : [
           "En su turno, cada equipo <b>elige la dificultad</b>: ⭐ fácil, ⭐⭐ media o ⭐⭐⭐ difícil. Así juegan juntos los peques y los mayores.",
           "Si acierta, <b>tira el dado</b> 🎲 y avanza. Las preguntas difíciles dan casillas extra (+1 / +2).",
           "Casillas mágicas: 👻 susto (−3), 🧙‍♀️ hechizo (−2), 🕸️ telaraña (pierde turno), 🚪 pasadizo (+3), 🦇 murciélago (+2), 🍬 caramelo (comodín), 💃 reto de movimiento, 🔮 bola mágica.",
@@ -30,7 +53,7 @@
           "Gana quien llegue primero al desván 🍬. Si se acaba el tiempo, gana el equipo que haya subido más.",
         ],
         opciones: [
-          { id: "largo", t: "🏚️ Tamaño de la casa", def: 32, valores: [[24, "Pequeña · 3 plantas"], [32, "Mediana · 4 plantas"], [40, "Grande · 5 plantas"]] },
+          { id: "largo", t: J.tema() ? "🗺️ Recorrido" : "🏚️ Tamaño de la casa", def: 32, valores: J.tema() ? [[24, "Corto · 3 zonas"], [32, "Medio · 4 zonas"], [40, "Largo · 5 zonas"]] : [[24, "Pequeña · 3 plantas"], [32, "Mediana · 4 plantas"], [40, "Grande · 5 plantas"]] },
           { id: "seg", t: "⏳ Tiempo para responder", def: 30, valores: [[0, "Sin tiempo"], [20, "20 s"], [30, "30 s"], [45, "45 s"]] },
         ],
         alJugar: empezar,
@@ -49,8 +72,8 @@
     J.Musica.poner("misterio");
     pintar();
     J.Reloj.iniciar(o.minutos, () => { st && (st.tiempoFuera = true); J.aviso("⏰ ¡Se acabó el tiempo! Última jugada", 3000); if (st && !st.ocupado) acabar(); });
-    J.decir("Welcome to the haunted house! Can you escape?");
-    SFX.crujido();
+    J.decir(J.tema()?.casa.hola || "Welcome to the haunted house! Can you escape?");
+    J.tema() ? SFX.magia() : SFX.crujido();
   }
 
   function celda(i) {
@@ -109,18 +132,18 @@
     </style>
     <div id="marcador"></div>
     <div class="hh">
-      <div class="casa"><div class="tejado"><span>🕯️</span></div><div class="tablero" id="tablero"></div></div>
+      <div class="casa"><div class="tejado"><span>${J.tema()?.casa.techo || "🕯️"}</span></div><div class="tablero" id="tablero"></div></div>
       <aside class="lado"><div class="panel" id="turnoPanel"></div>
-        <div class="panel"><div class="leyenda">${Object.values(ESPECIALES).map(x => `<span>${x.e} ${x.t}</span>`).join("")}</div></div></aside>
+        <div class="panel"><div class="leyenda">${Object.values(especiales()).map(x => `<span>${x.e} ${x.t}</span>`).join("")}</div></div></aside>
     </div>`;
-    const tab = $("#tablero");
+    const tab = $("#tablero"), PLANTAS = plantas(), ESPECIALES = especiales();
     let html = "";
     for (let i = 0; i < N; i++) {
       const c = celda(i), pl = PLANTAS[c.planta], e = st.esp[i], x = e && ESPECIALES[e];
       const primera = (c.planta % 2 === 0 ? c.col === 1 : c.col === POR_FILA);
       html += `<div class="cas${x ? (x.malo ? " malo" : " bueno") : ""}${i === 0 ? " salida" : ""}${i === N - 1 ? " meta" : ""}" style="grid-row:${c.fila};grid-column:${c.col};--pc:${pl.c}" data-i="${i}">
         <span class="num">${i === 0 ? "START" : i}</span>${primera ? `<span class="pl">${pl.e} ${pl.t}</span>` : ""}
-        ${i === N - 1 ? `<span class="ic">🍬</span>` : i === 0 ? `<span class="ic">🚪</span>` : x ? `<span class="ic">${x.e}</span>` : ""}
+        ${i === N - 1 ? `<span class="ic">${meta()}</span>` : i === 0 ? `<span class="ic">🚪</span>` : x ? `<span class="ic">${x.e}</span>` : ""}
         <div class="fichas"></div></div>`;
     }
     tab.innerHTML = html;
@@ -133,12 +156,12 @@
       if (f) f.insertAdjacentHTML("beforeend", `<span class="ficha${e.i === st.turno ? " act" : ""}" style="--c:${e.c}" title="${esc(e.n)}">${e.e}</span>`);
     }
   }
-  function marcador() { J.marcador($("#marcador"), st.eqs, { turno: st.turno, valor: e => e.pos === st.N - 1 ? "🍬" : e.pos, onCom: (e, k) => J.aviso(`${J.COMODINES[k].e} ${J.COMODINES[k].d}. Se usa dentro de la pregunta.`) }); }
+  function marcador() { J.marcador($("#marcador"), st.eqs, { turno: st.turno, valor: e => e.pos === st.N - 1 ? meta() : e.pos, onCom: (e, k) => J.aviso(`${J.COMODINES[k].e} ${J.COMODINES[k].d}. Se usa dentro de la pregunta.`) }); }
 
   function panelTurno() {
     const e = st.eqs[st.turno], p = $("#turnoPanel");
     if (e.pierde) {
-      p.innerHTML = `<div class="turno-big" style="--c:${e.c}"><span class="av">🕸️</span><b>${esc(e.n)}</b><p>Está atrapado en la telaraña.<br><b style="font-size:1.3rem;font-family:var(--body)">Pierde este turno.</b></p>
+      p.innerHTML = `<div class="turno-big" style="--c:${e.c}"><span class="av">${especiales().telarana.e}</span><b>${esc(e.n)}</b><p>${J.tema() ? J.tema().esp.telarana[1] + "." : "Está atrapado en la telaraña."}<br><b style="font-size:1.3rem;font-family:var(--body)">Pierde este turno.</b></p>
         <button class="btn naranja ancho" data-sig>Siguiente equipo ▶</button></div>`;
       p.querySelector("[data-sig]").onclick = () => { e.pierde = false; siguiente(); };
       J.teclas(k => { if (k.key === "Enter" || k.key === " ") { e.pierde = false; siguiente(); return true; } });
@@ -177,7 +200,7 @@
   function siguiente() {
     if (!st) return;
     st.turno = (st.turno + 1) % st.eqs.length;
-    if (Math.random() < .08) SFX.trueno();
+    if (!J.tema() && Math.random() < .08) SFX.trueno();
     fichas(); marcador(); panelTurno();
   }
 
@@ -209,7 +232,8 @@
     }
     marcador();
     const pl = Math.floor(e.pos / POR_FILA);
-    if (pl !== plantaAntes && e.pos < st.N - 1) { SFX.crujido(); J.aviso(`${PLANTAS[pl].e} ${PLANTAS[pl].t}`); J.decir(`Welcome to the ${PLANTAS[pl].n}!`); await esperar(900); }
+    const PLANTAS = plantas();
+    if (pl !== plantaAntes && e.pos < st.N - 1) { J.tema() ? SFX.magia() : SFX.crujido(); J.aviso(`${PLANTAS[pl].e} ${PLANTAS[pl].t}`); J.decir(`Welcome to the ${PLANTAS[pl].n}!`); await esperar(900); }
   }
 
   async function protegido(e) {
@@ -226,21 +250,21 @@
       case "susto":
         await J.susto(); if (J.cfg.sustos === "no") SFX.fantasma();
         if (await protegido(e)) return;
-        J.aviso("👻 ¡Qué susto! Back 3 · Retrocedes 3"); J.decir("Aaah! Go back three!"); await esperar(900); await mover(e, -3); break;
+        anuncia("susto", "👻 ¡Qué susto! Back 3 · Retrocedes 3", "Aaah! Go back three!", "Retrocedes 3", "Go back three!"); await esperar(900); await mover(e, -3); break;
       case "hechizo":
-        SFX.risa(); J.aviso("🧙‍♀️ The witch casts a spell! Retrocedes 2"); J.decir("Abracadabra! Go back two!"); await esperar(1200);
+        SFX.risa(); anuncia("hechizo", "🧙‍♀️ The witch casts a spell! Retrocedes 2", "Abracadabra! Go back two!", "Retrocedes 2", "Go back two!"); await esperar(1200);
         if (await protegido(e)) return; await mover(e, -2); break;
       case "telarana":
-        J.aviso("🕸️ Spider web! Pierdes el próximo turno"); J.decir("Oh no! A spider web! You miss a turn."); await esperar(1200);
+        anuncia("telarana", "🕸️ Spider web! Pierdes el próximo turno", "Oh no! A spider web! You miss a turn.", "Pierdes el próximo turno", "You miss a turn."); await esperar(1200);
         if (await protegido(e)) return; e.pierde = true; break;
       case "pasadizo":
-        SFX.crujido(); J.aviso("🚪 Secret passage! +3"); J.decir("A secret passage! Go forward three!"); await esperar(1100); await mover(e, Math.min(3, st.N - 1 - e.pos)); break;
+        J.tema() ? SFX.magia() : SFX.crujido(); anuncia("pasadizo", "🚪 Secret passage! +3", "A secret passage! Go forward three!", "+3", "Go forward three!"); await esperar(1100); await mover(e, Math.min(3, st.N - 1 - e.pos)); break;
       case "murcielago":
-        SFX.magia(); J.aviso("🦇 A bat carries you! +2"); J.decir("A bat carries you! Go forward two!"); await esperar(1000); await mover(e, Math.min(2, st.N - 1 - e.pos)); break;
+        SFX.magia(); anuncia("murcielago", "🦇 A bat carries you! +2", "A bat carries you! Go forward two!", "+2", "Go forward two!"); await esperar(1000); await mover(e, Math.min(2, st.N - 1 - e.pos)); break;
       case "caramelo": {
         SFX.magia(); const gastados = Object.keys(e.com).filter(k => !e.com[k]);
-        if (gastados.length) { const k = elegir(gastados); e.com[k] = true; marcador(); J.aviso(`🍬 Treat! Recuperas ${J.COMODINES[k].e} ${J.COMODINES[k].n}`); J.decir("Trick or treat? Treat! You get a wildcard!"); await esperar(1600); }
-        else { J.aviso("🍬 Treat! +1"); J.decir("Treat! Go forward one!"); await esperar(900); await mover(e, Math.min(1, st.N - 1 - e.pos)); }
+        if (gastados.length) { const k = elegir(gastados); e.com[k] = true; marcador(); const rec = `Recuperas ${J.COMODINES[k].e} ${J.COMODINES[k].n}`; anuncia("caramelo", "🍬 Treat! " + rec, "Trick or treat? Treat! You get a wildcard!", rec, "You get a wildcard!"); await esperar(1600); }
+        else { anuncia("caramelo", "🍬 Treat! +1", "Treat! Go forward one!", "+1", "Go forward one!"); await esperar(900); await mover(e, Math.min(1, st.N - 1 - e.pos)); }
         break; }
       case "reto": {
         J.Musica.poner("baile");
@@ -255,10 +279,10 @@
   function bola(e) {
     return new Promise(res => {
       const otros = st.eqs.filter(x => x !== e && x.pos > 0);
-      if (!otros.length) { J.aviso("🔮 La bola mágica no ve a nadie..."); setTimeout(res, 1200); return; }
-      SFX.magia(); J.decir("Crystal ball! Choose a team. They go back two!");
+      if (!otros.length) { J.aviso(`${especiales().bola.e} ${J.tema() ? "Todavía no hay nadie a quien mandar atrás" : "La bola mágica no ve a nadie..."}`); setTimeout(res, 1200); return; }
+      SFX.magia(); J.decir(`${J.tema()?.esp.bola[2] || "Crystal ball"}! Choose a team. They go back two!`);
       const capa = document.createElement("div"); capa.className = "capa";
-      capa.innerHTML = `<div class="ventana centro" style="--c:${e.c}"><div class="reto-e">🔮</div><h2>Crystal ball!<br><small>Elegid un equipo: retrocede 2 casillas</small></h2>
+      capa.innerHTML = `<div class="ventana centro" style="--c:${e.c}"><div class="reto-e">${especiales().bola.e}</div><h2>${J.tema()?.esp.bola[2] || "Crystal ball"}!<br><small>Elegid un equipo: retrocede 2 casillas</small></h2>
         <div class="elige-eq">${otros.map(x => `<button class="btn gigante" style="border-color:${x.c}" data-x="${x.i}">${x.e} ${esc(x.n)}</button>`).join("")}</div></div>`;
       document.body.appendChild(capa);
       capa.onclick = async ev => {
@@ -271,13 +295,13 @@
   }
 
   function ganar(e) {
-    J.Reloj.parar(); SFX.fanfarria(); J.decir(`${e.n} found the sweets!`);
-    st.fin = true; $("#turnoPanel").innerHTML = `<div class="turno-big" style="--c:${e.c}"><span class="av">🍬</span><b>${esc(e.n)}</b><p>found the sweets!</p></div>`;
+    J.Reloj.parar(); SFX.fanfarria(); const fin = J.tema()?.casa.fin || "found the sweets!"; J.decir(`${e.n} ${fin}`);
+    st.fin = true; $("#turnoPanel").innerHTML = `<div class="turno-big" style="--c:${e.c}"><span class="av">${meta()}</span><b>${esc(e.n)}</b><p>${fin}</p></div>`;
     setTimeout(acabar, 1600);
   }
   function acabar() {
     if (!st) return;
     const eqs = st.eqs, o = st.o; st = null;
-    J.final(eqs, { valor: e => e.pos, unidad: "🏠", otraVez: () => empezar(o) });
+    J.final(eqs, { valor: e => e.pos, unidad: J.tema() ? "📍" : "🏠", otraVez: () => empezar(o) });
   }
 })();
