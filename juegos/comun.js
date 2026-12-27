@@ -20,6 +20,34 @@
   }, leer("cfg", {}));
   const guardarCfg = () => guardar("cfg", cfg);
 
+  /* ---------- edición elegida (temas.js); null = Halloween ---------- */
+  let tema = null;
+  const baseEquipos = t => EQUIPOS_BASE.map((e, i) => t ? { ...e, n: t.equipos[i][0], e: t.equipos[i][1] } : e);
+  function ponerTema(id) {
+    const antes = baseEquipos(tema);
+    tema = TEMAS[id] || null; cfg.tema = tema ? id : "";
+    BANCO.ponerTema(tema);
+    // Los equipos con el nombre de serie pasan al de la nueva edición; los que ha escrito el profe se respetan
+    cfg.equipos = cfg.equipos.map((n, i) => { const v = baseEquipos(null)[i].n; return !n.trim() || n === antes[i].n || n === v || Object.values(TEMAS).some(t => t.equipos[i][0] === n) ? baseEquipos(tema)[i].n : n; });
+    const r = document.documentElement, vars = ["--noche", "--noche-2", "--noche-3", "--linea"];
+    r.classList.toggle("tema", !!tema);
+    vars.forEach((v, i) => tema ? r.style.setProperty(v, tema.col[i]) : r.style.removeProperty(v));
+    ["--veneno", "--calabaza"].forEach((v, i) => tema ? r.style.setProperty(v, tema.acento[i]) : r.style.removeProperty(v));
+    $$(".murci").forEach((m, i) => { m.textContent = tema ? tema.vuelan[i] : "🦇"; });
+    const app = tema ? tema.app : "Spooky Games";
+    document.title = app + (tema ? "" : " · Halloween");
+    $(".marca span").textContent = tema ? tema.e : "🎃"; $(".marca b").textContent = app;
+    $("meta[name=theme-color]").content = tema ? tema.col[0] : "#07131c";
+  }
+  // Nombre, dibujo y descripción de un juego en la edición elegida
+  function ficha(j) {
+    if (!tema) return j;
+    const c = { casa: { nombre: tema.casa.n, emoji: tema.casa.e, desc: tema.casa.d }, memoria: { nombre: tema.memo },
+      dice: { nombre: tema.dice.n, emoji: tema.dice.e, desc: `¡A moverse! «${tema.dice.quien} says…» (Simón dice) y «Freeze Dance»: bailad con la música y congelaos cuando pare.` },
+      linterna: { desc: "Todo está a oscuras... Una linterna se mueve sola. ¿Qué se esconde? ¡Cuanto antes lo adivinéis, más puntos!" } }[j.id] || {};
+    return { ...j, ...c };
+  }
+
   /* ======================= SONIDO ======================= */
   let ctx, master, busSfx, busMusica, ruidoBuf;
   function audio() {
@@ -88,7 +116,10 @@
   };
 
   /* ---------- música ---------- */
-  const ACORDES = [[50, 53, 57], [46, 50, 53], [43, 46, 50], [45, 49, 52]]; // Dm Bb Gm A
+  const ACORDES_H = [[50, 53, 57], [46, 50, 53], [43, 46, 50], [45, 49, 52]]; // Dm Bb Gm A
+  const ACORDES_T = [[48, 52, 55], [45, 48, 52], [41, 45, 48], [43, 47, 50]]; // C Am F G, alegre para las demás ediciones
+  const ACORDES = new Proxy([], { get: (_, i) => (tema ? ACORDES_T : ACORDES_H)[i] });
+  const MELODIA_T = [72, 0, 76, 0, 79, 76, 72, 0, 74, 0, 76, 0, 72, 71, 72, 0, 69, 0, 72, 0, 77, 76, 74, 0, 79, 77, 76, 74, 72, 0, 0, 0];
   const MELODIA = [74, 0, 77, 0, 81, 80, 81, 0, 77, 0, 74, 0, 76, 77, 76, 0, 74, 0, 77, 0, 81, 82, 81, 79, 77, 76, 74, 73, 74, 0, 0, 0];
   const PISTAS = {
     misterio: { bpm: 74, paso(i, t, d) {
@@ -96,7 +127,7 @@
       if (i % 8 === 0) tono(mtof(ac[0] - 12), t, d * 8, { tipo: "triangle", vol: .2, dest: m, att: .05 });
       tono(mtof([ac[0], ac[1], ac[2], ac[1]][i % 4] + 12), t, d * 1.6, { tipo: "triangle", vol: .05, dest: m });
       if (i % 16 === 0) tono(mtof(ac[2] + 24), t, 2.4, { vol: .035, dest: m });
-      if (i % 64 === 44) tono(300, t, 2.4, { vol: .03, dest: m, f2: 520, vib: 15, att: .6 });
+      if (!tema && i % 64 === 44) tono(300, t, 2.4, { vol: .03, dest: m, f2: 520, vib: 15, att: .6 });
     } },
     baile: { bpm: 128, paso(i, t, d) {
       const ac = ACORDES[[0, 0, 2, 3][Math.floor(i / 8) % 4]], m = busMusica;
@@ -104,10 +135,11 @@
       else ac.forEach(n => tono(mtof(n + 12), t, d * .5, { tipo: "triangle", vol: .025, dest: m }));
       if (i % 4 === 2) ruido(t, .12, { tipo: "bandpass", f: 1800, q: .8, vol: .14, dest: m });
       if (i % 2 === 1) ruido(t, .03, { tipo: "highpass", f: 7000, vol: .05, dest: m });
-      const n = MELODIA[i % 32]; if (n) tono(mtof(n), t, d * .85, { tipo: "square", vol: .03, dest: m });
+      const n = (tema ? MELODIA_T : MELODIA)[i % 32]; if (n) tono(mtof(n), t, d * .85, { tipo: "square", vol: .03, dest: m });
     } },
     tension: { bpm: 66, paso(i, t, d) {
       const m = busMusica;
+      if (tema) { const ac = ACORDES[Math.floor(i / 8) % 4]; if (i % 2 === 0) tono(mtof(ac[(i / 2) % 3] + 12), t, d, { tipo: "triangle", vol: .06, dest: m }); if (i % 8 === 0) tono(mtof(ac[0] - 12), t, d * 4, { tipo: "triangle", vol: .15, dest: m }); return; }
       if (i % 16 === 0) { tono(mtof(38), t, d * 16, { tipo: "sawtooth", vol: .05, dest: m, att: 1 }); tono(mtof(39) + 1, t, d * 16, { tipo: "sawtooth", vol: .035, dest: m, att: 1 }); }
       if (i % 8 === 0) [0, .2].forEach(x => tono(60, t + x, .2, { vol: .3, dest: m, f2: 42 }));
       if (i % 8 === 5 && Math.random() < .5) tono(mtof(86 + azar(6)), t, 1.5, { vol: .02, dest: m });
@@ -167,8 +199,14 @@
   async function susto(forzar) {
     const nivel = forzar || cfg.sustos;
     if (nivel === "no") return;
-    const fuerte = nivel === "fuerte";
+    const fuerte = nivel === "fuerte" && !tema;
     callar();
+    if (tema) { // en las demás ediciones no hay sustos: solo una sorpresa simpática
+      const s = document.createElement("div"); s.className = "susto suave";
+      s.innerHTML = `<div class="cara sorpresa">${elegir(tema.cara)}</div><div class="boo">Surprise!</div>`;
+      document.body.appendChild(s); audio(); SFX.magia(); setTimeout(() => decir("Surprise!"), 300);
+      await esperar(1600); s.remove(); return;
+    }
     const d = document.createElement("div");
     d.className = "susto " + (fuerte ? "fuerte" : "suave");
     d.innerHTML = `<div class="cara">${elegir(CARAS)}</div><div class="boo">${elegir(BOOS)}</div>`;
@@ -196,7 +234,7 @@
   }
   function confeti(n = 40) {
     const c = document.createElement("div"); c.className = "confeti";
-    const e = ["🍬", "🎃", "👻", "🦇", "⭐", "🍭", "🕸️", "💀"];
+    const e = tema ? tema.confeti : ["🍬", "🎃", "👻", "🦇", "⭐", "🍭", "🕸️", "💀"];
     c.innerHTML = Array.from({ length: n }, () => `<span style="left:${Math.random() * 100}vw;animation-duration:${2.5 + Math.random() * 3}s;animation-delay:${Math.random() * 1.5}s">${elegir(e)}</span>`).join("");
     document.body.appendChild(c); setTimeout(() => c.remove(), 7000);
   }
@@ -212,7 +250,8 @@
     mirar: { e: "👀", n: "Mirar", d: "Ojo mágico: ver el monstruo 3 segundos" },
   };
   function equipos(comodines = []) {
-    return cfg.equipos.map((n, i) => ({ i, n: n.trim() || EQUIPOS_BASE[i].n, c: EQUIPOS_BASE[i].c, e: EQUIPOS_BASE[i].e, pts: 0,
+    const B = baseEquipos(tema);
+    return cfg.equipos.map((n, i) => ({ i, n: n.trim() || B[i].n, c: B[i].c, e: B[i].e, pts: 0,
       com: Object.fromEntries(comodines.map(k => [k, true])) }));
   }
   function marcador(el, eqs, o = {}) {
@@ -292,7 +331,7 @@
         $$(".opcion", capa).forEach((b, k) => { b.disabled = true; if (k === q.ok) b.classList.add("bien"); else if (k === i) b.classList.add("mal"); });
         const pie = $(".pie-q", capa);
         $(".comodines-q", capa)?.remove();
-        pie.innerHTML = `<div class="fila" style="margin-top:.8rem"><div class="veredicto ${ok ? "bien" : "mal"}">${ok ? elegir(["Well done!", "Great!", "Correct!", "Fantastic!", "Spooktacular!"]) : i === -1 ? "Time's up!" : "Oh no!"}</div>
+        pie.innerHTML = `<div class="fila" style="margin-top:.8rem"><div class="veredicto ${ok ? "bien" : "mal"}">${ok ? elegir(["Well done!", "Great!", "Correct!", "Fantastic!", tema ? "Excellent!" : "Spooktacular!"]) : i === -1 ? "Time's up!" : "Oh no!"}</div>
           <button class="btn ${ok ? "verde" : "naranja"} gigante" data-seguir>Continuar ▶</button></div>`;
         if (ok) SFX.bien(); else SFX.mal();
         const sol = q.opciones[q.ok];
@@ -365,9 +404,10 @@
     actual = null; teclado = null; Musica.poner("misterio"); Reloj.parar(); callar(); titulo(""); fija(false);
     document.querySelectorAll(".capa").forEach(c => c.remove());
     escena().innerHTML = `
-      <div class="portada"><h1>Spooky <span>Games</span></h1><p>Juegos de Halloween en inglés para primaria · Halloween games in English</p></div>
+      <div class="portada"><h1>${tema ? esc(tema.app.split(" ")[0]) : "Spooky"} <span>Games</span></h1><p>${tema ? `${tema.es}: juegos en inglés para primaria · ${tema.n} games in English` : "Juegos de Halloween en inglés para primaria · Halloween games in English"}</p></div>
+      <div class="chips ediciones" role="group" aria-label="Edición"><button class="chip" data-tema="" aria-pressed="${!tema}">🎃 Halloween</button>${Object.values(TEMAS).map(t => `<button class="chip" data-tema="${t.id}" aria-pressed="${tema === t}">${t.e} ${t.es}</button>`).join("")}</div>
       <div class="juegos">
-        ${JUEGOS.map(j => `<button class="tarjeta" data-juego="${j.id}" style="--c:${j.color}">
+        ${JUEGOS.map(ficha).map(j => `<button class="tarjeta" data-juego="${j.id}" style="--c:${j.color}">
           <span class="ico">${j.emoji}</span><h2>${j.nombre}</h2><p>${j.desc}</p>
           <span class="tags">${j.tags.map(t => `<span>${t}</span>`).join("")}</span></button>`).join("")}
         <button class="tarjeta" data-listas style="--c:var(--oro)"><span class="ico">📚</span><h2>Mis listas</h2>
@@ -381,40 +421,42 @@
           <p class="fila" style="justify-content:flex-start;margin:.7rem 0 0"><button class="chip" id="masEq">+ Añadir equipo</button><button class="chip" id="menosEq">− Quitar</button></p>
         </section>
         <section class="panel opciones-aj"><h3>⚙️ Ajustes</h3>
-          <div><span class="lab">👻 Sustos</span><div class="chips" data-aj="sustos">
-            ${[["no", "🙂 Sin sustos"], ["suave", "👻 Suaves"], ["fuerte", "💀 ¡Fuertes!"]].map(([v, t]) => `<button class="chip" data-v="${v}" aria-pressed="${cfg.sustos === v}">${t}</button>`).join("")}</div></div>
+          <div><span class="lab">${tema ? "🎁 Sorpresas" : "👻 Sustos"}</span><div class="chips" data-aj="sustos">
+            ${(tema ? [["no", "Sin sorpresas"], ["suave", "🎁 Con sorpresas"]] : [["no", "🙂 Sin sustos"], ["suave", "👻 Suaves"], ["fuerte", "💀 ¡Fuertes!"]]).map(([v, t]) => `<button class="chip" data-v="${v}" aria-pressed="${cfg.sustos === v || (!!tema && v === "suave" && cfg.sustos === "fuerte")}">${t}</button>`).join("")}</div></div>
           <div><span class="lab">🗣️ Voz en inglés</span><div class="chips" data-aj="voz">
             ${[["en-GB", "🇬🇧 British"], ["en-US", "🇺🇸 American"]].map(([v, t]) => `<button class="chip" data-v="${v}" aria-pressed="${cfg.voz === v}">${t}</button>`).join("")}
             <button class="chip" id="leerQ" aria-pressed="${cfg.leer}">Leer preguntas</button></div></div>
           <div><span class="lab">🔠 Tamaño de letra</span><div class="chips" data-aj="letra">
             ${[[0.9, "Normal"], [1, "Grande"], [1.15, "Enorme"], [1.3, "Gigante"]].map(([v, t]) => `<button class="chip" data-v="${v}" aria-pressed="${cfg.letra === v}">${t}</button>`).join("")}</div></div>
           <div><span class="lab">🎵 Volumen de la música</span><input type="range" min="0" max="1" step=".1" value="${cfg.volMusica}" id="volM" style="width:100%"></div>
-          <p class="nota" style="margin:0">Atajos: <b>F</b> pantalla completa · <b>1–6</b> responder / equipos · <b>Espacio</b> continuar. Los sustos fuertes tienen destellos y gritos: elige «suaves» si hay peques sensibles.</p>
+          <p class="nota" style="margin:0">Atajos: <b>F</b> pantalla completa · <b>1–6</b> responder / equipos · <b>Espacio</b> continuar.${tema ? "" : " Los sustos fuertes tienen destellos y gritos: elige «suaves» si hay peques sensibles."}</p>
         </section>
       </div>`;
     pintarEquipos();
     escena().onclick = e => {
       if (e.target.closest("[data-listas]")) { contar("mis listas"); LISTAS.abrir(); return; }
+      const te = e.target.closest("[data-tema]");
+      if (te) { ponerTema(te.dataset.tema); guardarCfg(); contar("edición: " + (tema ? tema.es : "Halloween")); SFX.magia(); aplicarCfg(); menu(); return; }
       const j = e.target.closest("[data-juego]"); if (j) { abrir(j.dataset.juego); return; }
       const aj = e.target.closest("[data-aj] [data-v]");
       if (aj) { const k = aj.parentElement.dataset.aj; cfg[k] = k === "letra" ? +aj.dataset.v : aj.dataset.v; guardarCfg(); aplicarCfg();
         $$("[data-v]", aj.parentElement).forEach(b => b.setAttribute("aria-pressed", b === aj));
-        if (k === "sustos" && cfg.sustos !== "no") susto(); if (k === "voz") decir("Hello! Happy Halloween!"); return; }
+        if (k === "sustos" && cfg.sustos !== "no") susto(); if (k === "voz") decir(tema ? "Hello! Let's play!" : "Hello! Happy Halloween!"); return; }
       if (e.target.id === "leerQ") { cfg.leer = !cfg.leer; e.target.setAttribute("aria-pressed", cfg.leer); guardarCfg(); }
-      if (e.target.id === "masEq" && cfg.equipos.length < 6) { cfg.equipos.push(EQUIPOS_BASE[cfg.equipos.length].n); guardarCfg(); pintarEquipos(); }
+      if (e.target.id === "masEq" && cfg.equipos.length < 6) { cfg.equipos.push(baseEquipos(tema)[cfg.equipos.length].n); guardarCfg(); pintarEquipos(); }
       if (e.target.id === "menosEq" && cfg.equipos.length > 2) { cfg.equipos.pop(); guardarCfg(); pintarEquipos(); }
     };
     $("#volM").oninput = e => { cfg.volMusica = +e.target.value; guardarCfg(); Musica.volumen(); };
   }
   function pintarEquipos() {
-    $("#eqEd").innerHTML = cfg.equipos.map((n, i) => `<div class="eq-ed"><span class="av" style="background:${EQUIPOS_BASE[i].c}55">${EQUIPOS_BASE[i].e}</span>
+    $("#eqEd").innerHTML = cfg.equipos.map((n, i) => `<div class="eq-ed"><span class="av" style="background:${EQUIPOS_BASE[i].c}55">${baseEquipos(tema)[i].e}</span>
       <input value="${esc(n)}" data-i="${i}" maxlength="16" aria-label="Equipo ${i + 1}"></div>`).join("");
     $("#eqEd").oninput = e => { const i = e.target.dataset.i; if (i != null) { cfg.equipos[+i] = e.target.value; guardarCfg(); } };
   }
 
   function abrir(id) {
     const j = JUEGOS.find(x => x.id === id); if (!j) return;
-    actual = j; teclado = null; titulo(j.emoji + " " + j.nombre); callar();
+    actual = j; teclado = null; titulo(ficha(j).emoji + " " + ficha(j).nombre); callar();
     escena().onclick = null; escena().innerHTML = ""; fija(false);
     contar("juego: " + j.nombre);
     j.abrir(escena());
@@ -430,6 +472,7 @@
 
   // Pantalla de preparación estándar. opciones: [{ id, t, valores:[[v, etiqueta]], multi, def }]
   function preparar(j, { reglas, opciones = [], equipos: usaEquipos = true, minutos = true, vocab = false, alJugar }) {
+    j = ficha(j);
     const guard = cfg.juegos[j.id] || {};
     const val = {};
     for (const o of opciones) val[o.id] = guard[o.id] ?? o.def;
@@ -489,14 +532,14 @@
     document.documentElement.style.setProperty("--escala", cfg.letra);
     $("#bSonido").setAttribute("aria-pressed", cfg.sonido); $("#bSonido").textContent = cfg.sonido ? "🔊" : "🔇";
     $("#bMusica").setAttribute("aria-pressed", cfg.musica && cfg.sonido);
-    $("#bSustos").textContent = { no: "🙂", suave: "👻", fuerte: "💀" }[cfg.sustos];
-    $("#bSustos").title = "Sustos: " + { no: "desactivados", suave: "suaves", fuerte: "fuertes" }[cfg.sustos];
+    $("#bSustos").textContent = tema ? (cfg.sustos === "no" ? "🙂" : "🎁") : { no: "🙂", suave: "👻", fuerte: "💀" }[cfg.sustos];
+    $("#bSustos").title = tema ? "Sorpresas: " + (cfg.sustos === "no" ? "desactivadas" : "activadas") : "Sustos: " + { no: "desactivados", suave: "suaves", fuerte: "fuertes" }[cfg.sustos];
   }
   function iniciarBarra() {
     $("#inicio").onclick = () => { if (actual && actual.enJuego?.() && !confirm("¿Salir de la partida y volver al menú?")) return; menu(); };
     $("#bSonido").onclick = () => { cfg.sonido = !cfg.sonido; guardarCfg(); aplicarCfg(); if (!cfg.sonido) { callar(); Musica.pausar(); } else Musica.seguir(); };
     $("#bMusica").onclick = () => { cfg.musica = !cfg.musica; guardarCfg(); aplicarCfg(); cfg.musica ? Musica.seguir() : Musica.pausar(); };
-    $("#bSustos").onclick = () => { cfg.sustos = { no: "suave", suave: "fuerte", fuerte: "no" }[cfg.sustos]; guardarCfg(); aplicarCfg(); aviso("Sustos: " + $("#bSustos").title.split(": ")[1]); };
+    $("#bSustos").onclick = () => { cfg.sustos = tema ? (cfg.sustos === "no" ? "suave" : "no") : { no: "suave", suave: "fuerte", fuerte: "no" }[cfg.sustos]; guardarCfg(); aplicarCfg(); aviso($("#bSustos").title); };
     $("#bGrande").onclick = () => { pantallaCompleta(); };
     aplicarCfg();
   }
@@ -504,8 +547,9 @@
   window.J = {
     $, $$, esc, esperar, sinHtml, cfg, guardarCfg, SFX, Musica, decir, callar, susto, aviso, confeti, COMODINES, equipos, marcador, preguntar,
     Reloj, final, preparar, pantalla, fija, menu, abrir, titulo, estrellas, audio,
+    tema: () => tema, ponerTema,
     registrar: j => JUEGOS.push(j),
     teclas: f => { teclado = f; },
-    arrancar() { iniciarBarra(); menu(); },
+    arrancar() { ponerTema(cfg.tema); iniciarBarra(); menu(); },
   };
 })();

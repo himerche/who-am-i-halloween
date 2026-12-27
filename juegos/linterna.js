@@ -14,7 +14,13 @@
     abrir() {
       J.preparar(juego, {
         vocab: true,
-        reglas: [
+        reglas: J.tema() ? [
+          "Hay algo escondido en la oscuridad. La linterna 🔦 se mueve sola y cada vez ilumina más.",
+          "El equipo que lo sepa <b>pulsa su número</b> en el teclado (1, 2, 3…) o toca su nombre, y lo dice <b>en inglés</b>.",
+          "Puntos: empieza valiendo <b>5</b> y baja hasta 1 con el tiempo. Si fallan, ese equipo queda fuera de la ronda.",
+          "En «¿Cuántos hay?» hay que contar: <i>«There are three…!»</i>. En «¿Qué ves?» hay que describir la escena: <i>«I can see…»</i>",
+          "Ayudas para toda la clase: 🔤 primera letra (−1 punto) y 🔦 más luz.",
+        ] : [
           "Hay algo escondido en la oscuridad. La linterna 🔦 se mueve sola y cada vez ilumina más.",
           "El equipo que lo sepa <b>pulsa su número</b> en el teclado (1, 2, 3…) o toca su nombre, y lo dice <b>en inglés</b>: <i>«It's a bat!»</i>",
           "Puntos: empieza valiendo <b>5</b> y baja hasta 1 con el tiempo. Si fallan, ese equipo queda fuera de la ronda.",
@@ -79,13 +85,13 @@
   function nuevaRonda() {
     const lv = Math.max(...st.o.niveles), lvs = st.o.niveles;
     let modo = st.o.modo;
-    const mia = BANCO.tocaPropia(), cont = mia ? BANCO.contables() : CONTABLES.map(BANCO.buscar);
+    const src = BANCO.fuente(), mia = !!src, cont = mia ? BANCO.contables(BANCO.hasta(src, lv)) : CONTABLES.map(BANCO.buscar);
     if (modo === "mix") modo = elegir(lvs.includes(1) && lvs.length === 1 ? ["objeto", "objeto", "contar"] : ["objeto", "objeto", "contar", "escena"]);
     if (cont.length < 3) modo = "objeto"; // la lista del profe no tiene bastantes palabras para contar
     const pos = () => ({ x: .1 + Math.random() * .8, y: .15 + Math.random() * .65 });
     const r = { modo, obs: [], x: .5, y: .5, tx: .5, ty: .5, t0: performance.now(), fuera: new Set(), pista: false, extra: 0, cara: null, asustado: false };
     if (modo === "objeto") {
-      const v = elegir(mia ? BANCO.propias() : BANCO.vocab(elegir(lvs)));
+      const v = elegir(mia ? BANCO.hasta(src, elegir(lvs)) : BANCO.vocab(elegir(lvs)));
       r.v = v; r.obs.push({ e: v.e, ...pos(), t: 9 });
       const cosa = !mia || v.pl; // sin plural puede ser un verbo, un adjetivo o algo que no se cuenta
       r.preg = cosa ? "What is it? ¿Qué es?" : "Which word is it? ¿Qué palabra es?"; r.decir = cosa ? "What is it?" : "Which word is it?"; r.sol = cosa ? `It's ${BANCO.art(v.en)}!` : `${BANCO.cap(v.en)}!`;
@@ -126,7 +132,7 @@
     const esce = $("#esce"); esce.classList.remove("ver");
     $("#sobre").innerHTML = "";
     $("#obs").innerHTML = r.obs.map(o => `<span class="ob" style="left:${o.x * 100}%;top:${o.y * 100}%;font-size:${o.t}rem">${o.e}</span>`).join("")
-      + (r.cara ? `<span class="ob cara" style="left:${r.cara.x * 100}%;top:${r.cara.y * 100}%;font-size:5rem">${elegir(["👻", "💀", "🧟", "👹"])}</span>` : "");
+      + (r.cara ? `<span class="ob cara" style="left:${r.cara.x * 100}%;top:${r.cara.y * 100}%;font-size:5rem">${elegir(J.tema()?.cara || ["👻", "💀", "🧟", "👹"])}</span>` : "");
     $("#pregunta").textContent = r.preg;
     $("#ronda").textContent = `Round ${st.ronda} / ${st.o.rondas}`;
     $("#ayudaPal").innerHTML = st.o.palabras === "si" || r.modo === "escena" ? r.ayuda.map(a => `<span>${esc(a)}</span>`).join("") : "";

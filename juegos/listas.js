@@ -4,7 +4,7 @@
   const { $, $$, cfg, SFX } = J;
   const CLAVE = "spooky-listas", MIN = 4;
   const EMOJI = /[\p{Extended_Pictographic}\p{Regional_Indicator}]/u;
-  const EXTRA = `🎉 🎊 🥳 🪅 💃 🕺 🤹 🎪 🎠 🎡 🎶 🎺 🥁 🦸 🦹 🥷 🤴 👸 🧜‍♀️ 🧞 🏴‍☠️ 🤠 👨‍🚀 👮 👩‍🚒 👩‍🍳 👩‍⚕️ 👩‍🏫 👩‍🌾 🦜 🦩 🦚 🦊 🐼 🐨 🐿️ 🦔 🦖 🐬 🐳 🐜 🐞
+  const EXTRA = `🎉 🎊 🥳 💃 🕺 🤹 🎪 🎠 🎡 🎶 🎺 🥁 🦸 🦹 🥷 🤴 👸 🧜‍♀️ 🧞 🏴‍☠️ 🤠 👨‍🚀 👮 👩‍🚒 👩‍🍳 👩‍⚕️ 👩‍🏫 👩‍🌾 🦜 🦩 🦚 🦊 🐼 🐨 🐿️ 🦔 🦖 🐬 🐳 🐜 🐞
     ☘️ 🌻 🌹 🌵 🍄 🌍 🌊 🏖️ 🌧️ 🌬️ ⛄ 🎄 🎅 🎁 🐣 🥕 🍩 🥞 🍐 🍑 🍒 🍍 🥝 🥦 🌽 🧅 🥗 🍗 🍝 🍚 🍽️ 🥄 ☕ 🧃 🏫 🏥 🏪 🏦 🏛️ ⛪ 🏰 🌉 🚦 🛒 📖 🖌️ 📎 ✉️ 📷 📱 🎮 🧩
     🏊 🏃 🚶 🧗 🚴 ⛹️ 🏀 🎾 🏓 ⛸️ 🎿 🛹 🎨 🎤 😀 😢 😱 😠 😴 😲 🤒 😋 👨 👩 👦 👧 👶 👴 👵 ❤️ 💍 👜 👠 🧦 🕶️ ☂️`.trim().split(/\s+/);
 
@@ -41,7 +41,7 @@
     if (!s.length) { J.aviso("Tiene que quedar al menos un vocabulario elegido"); return; }
     cfg.vocab = s; J.guardarCfg(); aplicar(); SFX.clic();
   }
-  const chips = () => { const a = activas(); return `<button class="chip" data-voc="base" aria-pressed="${a.includes("base")}">🎃 Original</button>` + listas.map(l =>
+  const chips = () => { const a = activas(); return `<button class="chip" data-voc="base" aria-pressed="${a.includes("base")}">${J.tema() ? `${J.tema().e} ${J.tema().es}` : "🎃 Original"}</button>` + listas.map(l =>
     `<button class="chip" data-voc="${l.id}" aria-pressed="${a.includes(l.id)}" ${lista_ok(l) ? "" : `disabled title="Necesita al menos ${MIN} palabras"`}>📚 ${esc(l.n)} (${utiles(l).length})</button>`).join(""); };
   // Pinta los botones de selección en el, y los mantiene al día
   function selector(el) {
@@ -93,7 +93,7 @@
         <div class="fila"><button class="btn" data-editar="${l.id}">✏️ Editar</button><button class="btn" data-borrar="${l.id}" aria-label="Borrar ${esc(l.n)}">🗑️</button></div></div>`).join("")
         || `<div class="panel centro">Todavía no tienes ninguna lista.</div>`}
       <div class="panel"><h3>🎮 Vocabulario de las partidas</h3><div class="chips" id="vocSel"></div>
-        <p class="nota" style="margin:.6rem 0 0">Puedes elegir varios a la vez. Si quitas «Original», solo saldrán tus palabras.</p></div>
+        <p class="nota" style="margin:.6rem 0 0">Puedes elegir varios a la vez. Si quitas el de la edición (${J.tema() ? J.tema().es : "Original"}), solo saldrán tus palabras.</p></div>
       <div class="fila"><button class="btn verde gigante" data-nueva>➕ Nueva lista</button><button class="btn" data-copia ${listas.length ? "" : "disabled"}>💾 Guardar copia</button>
         <button class="btn" data-abrir>📂 Abrir copia</button><button class="btn" data-menu>⬅ Menú</button></div>
       <p class="nota centro" style="margin:0">Las listas se guardan solo en este navegador. Para llevarlas a otro ordenador, guarda una copia y ábrela allí.</p>

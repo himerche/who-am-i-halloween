@@ -273,3 +273,19 @@ main.escena { flex: 1; padding: 1rem clamp(1rem, 2.4vw, 2.5rem) 2rem; display: f
   .voc-f [data-c="pl"] { grid-column: 1 / 3; }
 }
 @media (max-width: 600px) { .barra { gap: .35rem; padding: .5rem .6rem; } .barra .marca b { display: none; } .barra .titulo-juego { margin: 0; font-size: 1.1rem; } }
+
+/* ---------- ediciones ---------- */
+@font-face { font-family: "Fredoka"; font-weight: 600; src: url(../fonts/f7.woff2) format("woff2"); font-display: swap; }
+.tema { --display: "Fredoka", "Andika", system-ui, sans-serif; }
+.tema body { background: radial-gradient(60vw 60vw at 88% -12%, var(--linea) 0%, transparent 60%), linear-gradient(var(--noche), var(--noche-2)); background-color: var(--noche); }
+.tema .tumbas, .tema .niebla { display: none; }
+.tema .murci { filter: none; }
+.tema .barra { background: color-mix(in srgb, var(--noche) 85%, transparent); }
+.tema .panel { background: color-mix(in srgb, var(--noche-2) 92%, transparent); }
+.tema .ventana { background: linear-gradient(170deg, var(--noche-3), var(--noche-2)); }
+.tema .portada h1, .tema .portada h1 span, .tema .barra .marca b { text-shadow: 0 4px 0 #0007; }
+.tema .portada h1, .tema .tarjeta h2, .tema .prep .cab h2, .tema .final h2, .tema .turno-de b { font-weight: 600; }
+.tema .tarjeta.otra { background: linear-gradient(160deg, var(--noche-3), var(--noche-2)); }
+.tema { --gris: #d5dbe0; }
+.ediciones { justify-content: center; margin: -.4rem 0 1.4rem; }
+.susto .sorpresa { font-size: min(45vw, 45vh); line-height: 1; text-align: center; }

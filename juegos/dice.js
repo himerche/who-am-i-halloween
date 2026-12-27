@@ -4,7 +4,7 @@
   const { $, esperar, SFX } = J;
   const COLOR = "#a6ff4d";
 
-  const ORDENES = {
+  const ORDENES_H = {
     1: [["👃", "touch your nose"], ["👏", "clap your hands"], ["🦘", "jump"], ["🔄", "turn around"], ["🪑", "sit down"], ["🧍", "stand up"], ["🦇", "fly like a bat"],
       ["🧟", "walk like a zombie"], ["😱", "make a scary face"], ["👻", "say BOO"], ["💀", "shake like a skeleton"], ["🙆", "touch your head"], ["👋", "wave your hands"],
       ["🦶", "stamp your feet"], ["🐈", "meow like a cat"], ["🐺", "howl like a wolf"], ["🦉", "hoot like an owl"], ["🙌", "put your hands up"], ["👇", "put your hands down"],
@@ -19,7 +19,7 @@
       ["🥶", "shiver like you are in a cold graveyard"], ["🐺", "turn into a werewolf slowly"], ["🎂", "stand up if your birthday is in October"], ["🍬", "pretend you are eating a giant lollipop"],
       ["👀", "look left, look right, then look scared"], ["🎻", "play an invisible spooky violin"], ["🦵", "stand on one leg and count to five"]],
   };
-  const BAILES = [["💀", "Dance like a skeleton!"], ["👻", "Float like a ghost!"], ["🧟", "Dance like a zombie!"], ["🦇", "Flap your wings like a bat!"], ["🧙‍♀️", "Stir the cauldron and dance!"],
+  const BAILES_H = [["💀", "Dance like a skeleton!"], ["👻", "Float like a ghost!"], ["🧟", "Dance like a zombie!"], ["🦇", "Flap your wings like a bat!"], ["🧙‍♀️", "Stir the cauldron and dance!"],
     ["🐸", "Jump like a frog!"], ["🕷️", "Wiggle your eight legs like a spider!"], ["🧛", "Dance like a vampire with your cape!"], ["🎃", "Roll like a pumpkin!"], ["🙌", "Hands in the air!"],
     ["🐈", "Dance like a black cat!"], ["🌀", "Spin around!"], ["🧻", "Dance like a mummy!"], ["🐺", "Dance like a werewolf!"]];
 
@@ -36,6 +36,13 @@
       <path d="M112 214l8 16 8-14M172 216l8 14 8-16" fill="#fff"/></g>
   </svg>`;
 
+  // En las demás ediciones: órdenes generales (sin las de Halloween) más las suyas, y otro personaje
+  const DE_MIEDO = /bat|zombie|scary|BOO|skeleton|vampire|wolf|owl|potion|broom|spider|pumpkin|mummy|cape|spell|ghost|witch|graveyard|scared|spooky/i;
+  const quien = () => J.tema()?.dice.quien || "Monster";
+  const ordenes = l => J.tema() ? ORDENES_H[l].filter(o => !DE_MIEDO.test(o[1])).concat(J.tema().o[l], J.tema().o[l]) : ORDENES_H[l];
+  const bailes = () => J.tema() ? J.tema().b : BAILES_H;
+  const figura = () => J.tema() ? `<div class="mon mon-e" aria-hidden="true">${J.tema().dice.e}</div>` : MONSTRUO;
+
   let st = null, generacion = 0;
   const juego = {
     id: "dice", nombre: "Monster Says", emoji: "👹", color: COLOR,
@@ -46,17 +53,17 @@
       J.preparar(juego, {
         equipos: false,
         reglas: [
-          "Toda la clase <b>de pie</b>, con un poco de espacio. El monstruo da órdenes en inglés.",
-          "<b>Monster says:</b> solo hay que obedecer si la orden empieza por <i>«Monster says…»</i>. Si no lo dice y te mueves... ¡te sientas! 🪑",
-          "<b>Zombie Freeze:</b> bailad como dice la pantalla mientras suena la música. Cuando pare: <b>FREEZE!</b> 🧊 Quien se mueva o se ría, se sienta.",
-          "Gana quien siga de pie al final. Podéis jugar varias rondas y «resucitar» a todos con el botón 🧟.",
+          "Toda la clase <b>de pie</b>, con un poco de espacio. La app da órdenes en inglés.",
+          `<b>${quien()} says:</b> solo hay que obedecer si la orden empieza por <i>«${quien()} says…»</i>. Si no lo dice y te mueves... ¡te sientas! 🪑`,
+          `<b>${J.tema() ? "Freeze Dance" : "Zombie Freeze"}:</b> bailad como dice la pantalla mientras suena la música. Cuando pare: <b>FREEZE!</b> 🧊 Quien se mueva o se ría, se sienta.`,
+          "Gana quien siga de pie al final. Podéis jugar varias rondas y volver a levantar a todos con el botón «¡Todos de pie!».",
           "Teclas: <b>Espacio</b> pausa · <b>→</b> siguiente.",
         ],
         opciones: [
-          { id: "modo", t: "🎮 Modo", def: "mix", valores: [["dice", "👹 Monster says"], ["freeze", "🧊 Zombie Freeze"], ["mix", "🎲 Los dos"]] },
+          { id: "modo", t: "🎮 Modo", def: "mix", valores: [["dice", J.tema() ? `${J.tema().dice.e} ${quien()} says` : "👹 Monster says"], ["freeze", J.tema() ? "🧊 Freeze Dance" : "🧊 Zombie Freeze"], ["mix", "🎲 Los dos"]] },
           { id: "niveles", t: "⭐ Órdenes", multi: true, def: [1, 2], valores: [[1, "⭐ Fáciles"], [2, "⭐⭐ Medias"], [3, "⭐⭐⭐ Difíciles"]] },
           { id: "vel", t: "⚡ Velocidad", def: 4.5, valores: [[6, "🐢 Despacio"], [4.5, "🚶 Normal"], [3.2, "🐇 Rápido"]] },
-          { id: "trampas", t: "😈 Órdenes trampa (sin «Monster says»)", def: .35, valores: [[.2, "Pocas"], [.35, "Normales"], [.5, "¡Muchas!"]] },
+          { id: "trampas", t: `😈 Órdenes trampa (sin «${quien()} says»)`, def: .35, valores: [[.2, "Pocas"], [.35, "Normales"], [.5, "¡Muchas!"]] },
         ],
         alJugar: empezar,
       });
@@ -73,6 +80,7 @@
       .mon .pupila { animation: mirar 4s ease-in-out infinite; } @keyframes mirar { 25% { transform: translate(-14px, 4px); } 60% { transform: translate(14px, -2px); } }
       .mon .parpado { transform-origin: 150px 80px; transform: scaleY(0); animation: parpadear 5s infinite; }
       @keyframes parpadear { 0%, 92%, 100% { transform: scaleY(0); } 95% { transform: scaleY(1); } }
+      .mon-e { font-size: min(17rem, 50vh); line-height: 1.1; text-align: center; } .habla .mon-e { animation: hablar .22s infinite alternate; transform-origin: 50% 90%; } .habla .mon-e { --h: 1; animation-name: habla-e; } @keyframes habla-e { to { transform: scaleY(1.04); } }
       .mon .boca { transform-origin: 150px 215px; }
       .habla .mon .boca { animation: hablar .22s infinite alternate; } @keyframes hablar { to { transform: scaleY(1.6); } }
       .baila .mon { animation: bailar .5s infinite alternate ease-in-out; } @keyframes bailar { from { transform: rotate(-6deg) translateY(0); } to { transform: rotate(6deg) translateY(-14px); } }
@@ -92,12 +100,12 @@
       .md-pie { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
       .md-pie .cont { font-size: 1.3rem; color: var(--gris); font-weight: 700; }
     </style>
-    <div class="md" id="md"><div>${MONSTRUO}</div><div class="bocadillo" id="boca"></div></div>
+    <div class="md" id="md"><div>${figura()}</div><div class="bocadillo" id="boca"></div></div>
     <div class="md-pie"><span class="cont" id="cont"></span>
       <div class="fila"><button class="btn" id="bPausa">⏸ Pausa</button><button class="btn" id="bSig">⏭ Siguiente</button>
-      <button class="btn morado" id="bRes">🧟 ¡Todos de pie!</button><button class="btn rojo" id="bFin">⏹ Terminar</button></div></div>`;
+      <button class="btn morado" id="bRes">${J.tema() ? "🙌" : "🧟"} ¡Todos de pie!</button><button class="btn rojo" id="bFin">⏹ Terminar</button></div></div>`;
     $("#bPausa").onclick = pausar; $("#bSig").onclick = () => { st.saltar = true; };
-    $("#bRes").onclick = () => { SFX.magia(); J.decir("Everybody stand up! You are back from the dead!", { pitch: .5 }); };
+    $("#bRes").onclick = () => { SFX.magia(); J.decir(J.tema() ? "Everybody stand up! Let's play again!" : "Everybody stand up! You are back from the dead!", { pitch: J.tema() ? 1 : .5 }); };
     $("#bFin").onclick = terminar;
     J.teclas(e => { if (e.key === " ") { pausar(); return true; } if (e.key === "ArrowRight") { st.saltar = true; return true; } });
     J.Reloj.iniciar(o.minutos, terminar);
@@ -123,7 +131,7 @@
   const md = () => $("#md");
   async function habla(texto, o = {}) {
     md()?.classList.add("habla");
-    await J.decir(texto, { pitch: .55, rate: .92, ...o });
+    await J.decir(texto, { pitch: J.tema() ? 1.1 : .55, rate: .92, ...o });
     md()?.classList.remove("habla");
   }
   function bocadillo(html, clase = "") { const b = $("#boca"); if (b) { b.className = "bocadillo " + clase; b.innerHTML = html; } }
@@ -141,23 +149,23 @@
 
   async function rondaDice(t, cuantas) {
     st.fase = "dice"; J.Musica.poner("tension"); md()?.classList.remove("baila", "congela");
-    const pool = barajar(st.o.niveles.flatMap(l => ORDENES[l]));
-    bocadillo(`<div><span class="e">👹</span><div class="t">Monster says...</div><p style="font-size:1.4rem">Listen carefully!</p></div>`);
-    await habla("Listen carefully! Only do it if Monster says!");
+    const pool = barajar(st.o.niveles.flatMap(ordenes));
+    bocadillo(`<div><span class="e">${J.tema()?.dice.e || "👹"}</span><div class="t">${quien()} says...</div><p style="font-size:1.4rem">Listen carefully!</p></div>`);
+    await habla(`Listen carefully! Only do it if ${quien()} says!`);
     let ultTrampa = false;
     for (let i = 0; i < cuantas && vivo(t); i++) {
       while (st.pausa && vivo(t)) await esperar(150);
       const [e, cmd] = pool[i % pool.length];
       const trampa = !ultTrampa && Math.random() < st.o.trampas; ultTrampa = trampa;
       st.n++; $("#cont").textContent = `Order ${st.n}`;
-      const frase = (trampa ? "" : "Monster says: ") + cmd + "!";
-      bocadillo(`<div><span class="e">${e}</span>${trampa ? "" : `<span class="ms">Monster says:</span>`}<div class="t">${esc(BANCO.cap(cmd))}!</div></div>`);
+      const frase = (trampa ? "" : `${quien()} says: `) + cmd + "!";
+      bocadillo(`<div><span class="e">${e}</span>${trampa ? "" : `<span class="ms">${quien()} says:</span>`}<div class="t">${esc(BANCO.cap(cmd))}!</div></div>`);
       await habla(frase);
       if (!(await espera(st.o.vel, t))) return;
       if (trampa) {
         SFX.risa();
-        bocadillo(`<div><span class="e">😈</span><div class="t">I didn't say<br>"Monster says"!</div><p style="font-size:1.6rem;margin:.6rem 0 0">If you moved... sit down! 🪑</p></div>`, "trampa-rev");
-        await habla("Ha ha ha! I didn't say Monster says! If you moved, sit down!");
+        bocadillo(`<div><span class="e">😈</span><div class="t">I didn't say<br>"${quien()} says"!</div><p style="font-size:1.6rem;margin:.6rem 0 0">If you moved... sit down! 🪑</p></div>`, "trampa-rev");
+        await habla(`Ha ha ha! I didn't say ${quien()} says! If you moved, sit down!`);
         if (!(await espera(2, t))) return;
       } else if (Math.random() < .25) {
         bocadillo(`<div><span class="e">👍</span><div class="t">${elegir(["Good job!", "Well done!", "Great!", "Perfect!"])}</div></div>`, "ok-rev");
@@ -173,7 +181,7 @@
       J.Musica.poner("baile"); if (st.pausa) J.Musica.pausar();
       const dur = 8 + Math.random() * 12, finB = performance.now() + dur * 1000;
       while (vivo(t) && performance.now() < finB) {
-        const [e, txt] = elegir(BAILES);
+        const [e, txt] = elegir(bailes());
         bocadillo(`<div><span class="e">${e}</span><div class="t">${esc(txt)}</div></div>`);
         st.n++; $("#cont").textContent = `Dance ${st.n}`;
         J.decir(txt, { pitch: .6, rate: 1 });
@@ -187,7 +195,7 @@
       const hielo = 4 + Math.random() * 3;
       if (!(await espera(1.6, t))) return;
       if (Math.random() < .5) {
-        bocadillo(`<div><span class="e">👀</span><div class="t" style="font-family:var(--body);font-size:2.6rem">The monster is watching you...<br>Don't move! Don't laugh!</div></div>`, "frio");
+        bocadillo(`<div><span class="e">👀</span><div class="t" style="font-family:var(--body);font-size:2.6rem">The ${quien().toLowerCase()} is watching you...<br>Don't move! Don't laugh!</div></div>`, "frio");
         await habla("I'm watching you... Don't move. Don't laugh!", { rate: .8 });
         if (J.cfg.sustos !== "no" && Math.random() < .4) await J.susto();
       }
@@ -205,11 +213,11 @@
     if (!st) return;
     fin();
     J.Musica.poner("baile"); SFX.fanfarria(); J.confeti(50);
-    $("#escena").innerHTML = `<div class="final"><h2>🏆 Well done, monsters!</h2>
+    $("#escena").innerHTML = `<div class="final"><h2>🏆 Well done, ${J.tema() ? "everybody" : "monsters"}!</h2>
       <p class="ganador">¿Quién sigue de pie?<br><b style="--c:var(--veneno)">The winners are still standing!</b></p>
-      <div style="font-size:6rem">🧟💃🕺👻</div>
+      <div style="font-size:6rem">${J.tema() ? "🙌💃🕺⭐" : "🧟💃🕺👻"}</div>
       <div class="fila"><button class="btn verde gigante" id="otra">🔁 Otra vez</button><button class="btn gigante" id="aMenu">🏠 Menú</button></div></div>`;
-    J.decir("Well done, monsters! Who is still standing?");
+    J.decir(`Well done, ${J.tema() ? "everybody" : "monsters"}! Who is still standing?`);
     const o = juego._o;
     $("#otra").onclick = () => empezar(o); $("#aMenu").onclick = () => J.menu();
   }
