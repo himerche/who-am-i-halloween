@@ -22,6 +22,7 @@
     enJuego: () => !!st, cerrar() { st = null; },
     abrir() {
       J.preparar(juego, {
+        vocab: true,
         reglas: [
           "En su turno, cada equipo <b>elige la dificultad</b>: ⭐ fácil, ⭐⭐ media o ⭐⭐⭐ difícil. Así juegan juntos los peques y los mayores.",
           "Si acierta, <b>tira el dado</b> 🎲 y avanza. Las preguntas difíciles dan casillas extra (+1 / +2).",

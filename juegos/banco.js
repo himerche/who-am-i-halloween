@@ -392,7 +392,83 @@
     3: ["comparativo", "pasado", "adivinanza", "adivinanza", "hasGot", "continuo", "plural", "opuesto", "mates", "wh", "prepos", "dias"],
   };
   const vistas = new Set();
+
+  /* ---------- vocabulario propio (listas del profe, ver listas.js) ---------- */
+  // Cada palabra: { en, es, emo, pl, e }. e es lo que se dibuja: el emoji o, si no hay, la traducción.
+  let propias = [], conBase = true;
+  function usar({ base, palabras }) {
+    const ya = new Set();
+    propias = palabras.filter(p => { const k = p.en.toLowerCase(); return !ya.has(k) && ya.add(k); })
+      .map(p => ({ en: p.en, es: p.es, emo: p.e, pl: p.pl, propia: true, e: p.e ? esc(p.e) : `<span class="etx">${esc(p.es)}</span>` }));
+    conBase = base || !propias.length;
+    vistas.clear();
+  }
+  const tocaPropia = () => propias.length > 0 && (!conBase || Math.random() < .5);
+  const emo = v => v.propia ? v.emo : v.e;
+  const igual = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+  const choca = (a, b) => igual(a.en, b.en) || igual(a.es, b.es) || igual(emo(a), emo(b));
+  // n palabras distintas de v: primero de las listas del profe y, si faltan, del banco original
+  function otras(v, n, vale = () => true) {
+    const r = [];
+    for (const x of [...barajar(propias), ...barajar(VOCAB)]) { if (r.length >= n) break; if (vale(x) && ![v, ...r].some(y => choca(x, y))) r.push(x); }
+    return r;
+  }
+  const pluralDe = v => v.propia ? v.pl : plural(v.en);
+  const contables = () => propias.filter(v => v.pl && v.emo);
+  const P = {};
+  P.queEs = (lv, v) => conOpciones({ lv, tema: "Vocabulary", titulo: v.emo ? (v.pl ? "What is it?" : "Which word is it?") : "How do you say it in English?", visual: vEmoji(v.e),
+    decir: v.emo ? (v.pl ? "What is it?" : "Which word is it?") : "How do you say it in English?", clave: "Pq" + v.en }, v.en, otras(v, nOpc(lv) - 1).map(x => x.en), nOpc(lv));
+  P.escucha = (lv, v) => {
+    const opts = barajar([v, ...otras(v, nOpc(lv) - 1, x => v.emo ? emo(x) : x.es)]);
+    const cara = x => v.emo ? x.e : `<span class="etx">${esc(x.es)}</span>`;
+    return { lv, tema: "Listening", titulo: "Listen and choose!", visual: vOir(), oir: v.en, clave: "Pe" + v.en, opcEmoji: true,
+      opciones: opts.map(x => ({ t: x.en, html: `<span class="oe">${cara(x)}</span>` })), ok: opts.indexOf(v) };
+  };
+  P.escuchaPalabra = (lv, v) => conOpciones({ lv, tema: "Listening", titulo: "Listen! Which word is it?", visual: vOir(), oir: v.en, clave: "Pw" + v.en },
+    v.en, otras(v, 3).map(x => x.en), 4);
+  P.traduce = (lv, v) => v.es && conOpciones({ lv, tema: "Vocabulary", titulo: `How do you say <b class="pal">${esc(v.es)}</b> in English?`, decir: "How do you say it in English?",
+    visual: "", clave: "Pt" + v.en }, v.en, otras(v, 3).map(x => x.en), 4);
+  P.letra = (lv, v) => {
+    const w = v.en.toLowerCase(), sitios = [...w].map((l, i) => i).filter(i => i > 0 && /[a-z]/.test(w[i]));
+    if (sitios.length < 2) return null;
+    const i = elegir(sitios), letras = "aeiou".includes(w[i]) ? "aeiou" : "bcdfghklmnprstvwy";
+    return conOpciones({ lv, tema: "Spelling", titulo: "Which letter is missing?", visual: vEmoji(v.e) + vLetras(w, i), decir: "Which letter is missing?", clave: "Pd" + w },
+      w[i].toUpperCase(), [...letras].map(x => x.toUpperCase()), 4);
+  };
+  P.ortografia = (lv, v) => {
+    if (!/^[a-z]{5,}$/i.test(v.en)) return null;
+    const mal = erratas(v.en).filter(m => !propias.some(p => igual(p.en, m)) && !VOCAB.some(p => igual(p.en, m)));
+    return conOpciones({ lv, tema: "Spelling", titulo: "How do you spell it?", visual: vEmoji(v.e), decir: "How do you spell it?", clave: "Po" + v.en }, v.en, mal, 3);
+  };
+  P.contar = lv => {
+    const v = contables().length && elegir(contables()); if (!v) return null;
+    const max = lv === 1 ? 10 : 20, min = lv === 1 ? 2 : 8, n = min + azar(max - min + 1);
+    return conOpciones({ lv, tema: "Numbers", titulo: `How many ${esc(v.pl)}?`, visual: vCuenta(v.e, n), decir: `How many ${v.pl} can you see?`, clave: "Pn" + v.en + n },
+      numEn(n), [n - 2, n - 1, n + 1, n + 2].filter(x => x > 0 && x <= 20).map(numEn), nOpc(lv));
+  };
+  P.plural = (lv, v) => v.pl && conOpciones({ lv, tema: "Plurals", titulo: hueco(`one ${v.en}, two ___`), decir: `one ${v.en}, two blank`, visual: v.emo ? vEmoji(v.e + v.e) : vEmoji("✌️"), clave: "Pl" + v.en },
+    v.pl, [v.en, v.en + "s", v.en + "es", v.en + "z"], 3);
+  const PROPIAS_NIVEL = { 1: ["queEs", "queEs", "escucha", "escucha", "contar"], 2: ["queEs", "letra", "ortografia", "escuchaPalabra", "contar"], 3: ["traduce", "traduce", "ortografia", "letra", "plural", "escuchaPalabra"] };
+  function preguntaPropia(lv) {
+    for (let k = 0; k < 60; k++) {
+      if (k === 40) for (const c of vistas) if (c[0] === "P") vistas.delete(c); // ya han salido todas: vuelta a empezar
+      const q = P[elegir(PROPIAS_NIVEL[lv])](lv, elegir(propias));
+      if (!q || q.opciones.length < 2 || vistas.has(q.clave)) continue;
+      vistas.add(q.clave);
+      return q;
+    }
+    return P.queEs(lv, elegir(propias));
+  }
+  // Palabras para las parejas de Memory: solo propias, solo del banco o mitad y mitad
+  function paraParejas(n, base) {
+    if (!propias.length) return tomar(base, n);
+    const r = tomar(propias, conBase ? Math.ceil(n / 2) : n);
+    if (conBase) for (const x of barajar(base)) { if (r.length >= n) break; if (!r.some(y => choca(x, y))) r.push(x); }
+    return r;
+  }
+
   function pregunta(lv) {
+    if (tocaPropia()) return preguntaPropia(lv);
     for (let k = 0; k < 30; k++) {
       const q = G[elegir(POR_NIVEL[lv])](lv);
       if (!q.opciones || new Set(q.opciones.map(o => o.t ?? o)).size !== q.opciones.length) continue;
@@ -410,9 +486,9 @@
     ["Hiss!", "🐍"], ["Quack!", "🦆"], ["Squeak!", "🐁"], ["Baa!", "🐑"], ["Neigh!", "🐴"], ["Roar!", "🦁"], ["Buzz!", "🐝"], ["Boo!", "👻"]];
   const PAREJAS = {
     dibujos: { t: "🎃 Dibujo = dibujo", lv: 1, d: "Memory clásico con dibujos de Halloween (se dice la palabra)",
-      gen: n => tomar(vocab(2, ["halloween"]), n).map(v => [{ html: `<span class="ce">${v.e}</span><span class="cw">${esc(v.en)}</span>`, decir: v.en }, { html: `<span class="ce">${v.e}</span><span class="cw">${esc(v.en)}</span>`, decir: v.en }]) },
+      gen: n => paraParejas(n, vocab(2, ["halloween"])).map(v => [{ html: `<span class="ce">${v.e}</span><span class="cw">${esc(v.en)}</span>`, decir: v.en }, { html: `<span class="ce">${v.e}</span><span class="cw">${esc(v.en)}</span>`, decir: v.en }]) },
     imagen: { t: "🖼️ Dibujo ↔ palabra", lv: 1, d: "Vocabulario: emparejar el dibujo con la palabra",
-      gen: (n, lv) => tomar(vocab(lv), n).map(v => [{ html: `<span class="ce">${v.e}</span>`, decir: v.en }, { html: `<span class="ct">${esc(v.en)}</span>`, decir: v.en }]) },
+      gen: (n, lv) => paraParejas(n, vocab(lv)).map(v => [{ html: `<span class="ce">${v.e}</span>`, decir: v.en }, { html: `<span class="ct">${esc(v.en)}</span>`, decir: v.en }]) },
     colores: { t: "🎨 Colores", lv: 1, d: "Mancha de color ↔ nombre del color",
       gen: n => tomar(COLORES, Math.min(n, COLORES.length)).map(c => [{ html: `<span class="cc" style="background:${c.hex}"></span>`, decir: c.en }, { html: `<span class="ct">${c.en}</span>`, decir: c.en }]) },
     numeros: { t: "🔢 Números", lv: 1, d: "Contar dibujos ↔ número en inglés",
@@ -428,6 +504,6 @@
       gen: n => tomar(PASADO, n).map(([, b, p]) => [{ html: `<span class="ct">${b}</span>`, decir: b }, { html: `<span class="ct pas">${p}</span>`, decir: p }]) },
   };
 
-  window.BANCO = { VOCAB, COLORES, CATEGORIAS, vocab, buscar, numEn, plural, art, cap, esc, pregunta, reto, movimiento, PAREJAS, DIAS, MESES,
+  window.BANCO = { VOCAB, COLORES, CATEGORIAS, vocab, buscar, numEn, plural, art, cap, esc, pregunta, reto, movimiento, usar, tocaPropia, otras, pluralDe, contables, propias: () => propias, PAREJAS, DIAS, MESES,
     azar, elegir, barajar, tomar, G };
 })();

@@ -13,6 +13,7 @@
     enJuego: () => !!st, cerrar() { st = null; },
     abrir() {
       J.preparar(juego, {
+        vocab: true,
         reglas: [
           "Por turnos, cada equipo levanta <b>dos cartas</b>. La app dice cada palabra en inglés: ¡repetidla en voz alta!",
           "Si son pareja, el equipo se las queda (+1 punto) y <b>vuelve a jugar</b>. Si no, se dan la vuelta y pasa el turno.",

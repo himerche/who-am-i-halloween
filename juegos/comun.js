@@ -370,6 +370,8 @@
         ${JUEGOS.map(j => `<button class="tarjeta" data-juego="${j.id}" style="--c:${j.color}">
           <span class="ico">${j.emoji}</span><h2>${j.nombre}</h2><p>${j.desc}</p>
           <span class="tags">${j.tags.map(t => `<span>${t}</span>`).join("")}</span></button>`).join("")}
+        <button class="tarjeta" data-listas style="--c:var(--oro)"><span class="ico">📚</span><h2>Mis listas</h2>
+          <p>Crea listas con tu propio vocabulario y juega con las palabras que estéis dando en clase.</p><span class="tags"><span>✏️ Editor</span><span>📋 Pegar desde Excel</span></span></button>
         <a class="tarjeta otra" href="./" style="text-decoration:none;color:inherit"><span class="ico">🎭</span><h2>Who Am I?</h2>
           <p>El juego de cartas de adivinar personajes y criaturas.</p><span class="tags"><span>👥 Equipos</span><span>📱 Móvil</span></span></a>
       </div>
@@ -392,6 +394,7 @@
       </div>`;
     pintarEquipos();
     escena().onclick = e => {
+      if (e.target.closest("[data-listas]")) { contar("mis listas"); LISTAS.abrir(); return; }
       const j = e.target.closest("[data-juego]"); if (j) { abrir(j.dataset.juego); return; }
       const aj = e.target.closest("[data-aj] [data-v]");
       if (aj) { const k = aj.parentElement.dataset.aj; cfg[k] = k === "letra" ? +aj.dataset.v : aj.dataset.v; guardarCfg(); aplicarCfg();
@@ -418,8 +421,15 @@
     scrollTo(0, 0);
   }
 
+  // Pantalla que no es un juego (editor de listas): la deja vacía y la devuelve
+  function pantalla(t) {
+    teclado = null; titulo(t); callar(); fija(false);
+    escena().onclick = null; escena().innerHTML = ""; scrollTo(0, 0);
+    return escena();
+  }
+
   // Pantalla de preparación estándar. opciones: [{ id, t, valores:[[v, etiqueta]], multi, def }]
-  function preparar(j, { reglas, opciones = [], equipos: usaEquipos = true, minutos = true, alJugar }) {
+  function preparar(j, { reglas, opciones = [], equipos: usaEquipos = true, minutos = true, vocab = false, alJugar }) {
     const guard = cfg.juegos[j.id] || {};
     const val = {};
     for (const o of opciones) val[o.id] = guard[o.id] ?? o.def;
@@ -432,11 +442,13 @@
       <div class="panel" style="display:grid;gap:1rem">
         ${ops.map(o => `<div class="opc"><b>${o.t}</b><div class="chips" data-op="${o.id}">${o.valores.map(([v, t]) =>
           `<button class="chip" data-v="${v}" aria-pressed="${o.multi ? val[o.id].includes(v) : val[o.id] === v}">${t}</button>`).join("")}</div></div>`).join("")}
+        ${vocab ? `<div class="opc"><b>📚 Vocabulario</b><div class="chips" id="vocSel"></div></div>` : ""}
         ${usaEquipos ? `<div class="opc"><b>👥 Equipos</b><div class="chips">${equipos().map(e => `<span class="chip" style="border-color:${e.c}">${e.e} ${esc(e.n)}</span>`).join("")}
           <button class="chip" data-menu>✏️ Cambiar en el menú</button></div></div>` : ""}
       </div>
       <div class="fila"><button class="btn verde gigante" data-jugar>▶ ¡Jugar! · Play</button><button class="btn" data-menu>⬅ Menú</button></div>
     </div>`;
+    if (vocab) LISTAS.selector($("#vocSel"));
     escena().onclick = e => {
       const b = e.target.closest("[data-op] [data-v]");
       if (b) {
@@ -491,7 +503,7 @@
 
   window.J = {
     $, $$, esc, esperar, sinHtml, cfg, guardarCfg, SFX, Musica, decir, callar, susto, aviso, confeti, COMODINES, equipos, marcador, preguntar,
-    Reloj, final, preparar, fija, menu, abrir, titulo, estrellas, audio,
+    Reloj, final, preparar, pantalla, fija, menu, abrir, titulo, estrellas, audio,
     registrar: j => JUEGOS.push(j),
     teclas: f => { teclado = f; },
     arrancar() { iniciarBarra(); menu(); },
